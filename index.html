@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v38</title>
+<title>Music Studio v39</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -286,7 +286,7 @@ const CARDS=[
 {id:"sampler",title:"SAMPLER",desc:"Record or upload any sound, chop it into 16 pads and play it.",track:"Sampler",ico:"🎛️",subs:[["🎛️","16 Pads","sampler"],["🎤","Record Sample","sampler"],["📁","Upload Sample","sampler"],["•••","More Sounds","library"]]},
 {id:"choir",title:"CHOIR & VOICE",desc:"Choirs, voices and vocal pads you can play like keys.",track:"Choir Ah",ico:"🎤",oct:4,subs:[["🎤","Choir","photo"],["😮","Soft Ooh","photo"],["⛪","Cathedral","photo"],["•••","More Sounds","library"]]},
 {id:"sheetmusic",title:"SHEET MUSIC",desc:"Turn any song into sheet music. Hear playback, follow the falling notes, download the score.",ico:"🎼",subs:[["🎼","Song to Sheet","sheet"],["📁","Upload Song","sheet"],["⬇","Download Score","sheet"],["•••","More","sheet"]]},
-{id:"aicreator",title:"AI SONG CREATOR",desc:"Arrange a full song from a prompt with live sampled instruments, or generate with free AI.",ico:"✨",subs:[["✨","Arrange from Prompt","arrange"],["🤖","Free AI Generators","ai"],["🎙️","Sample Notes","notesampler"],["•••","More Sounds","library"]]},
+{id:"aicreator",title:"AI SONG CREATOR",desc:"Type a prompt and a full multitrack song is arranged automatically from our own sampled instruments.",ico:"✨",subs:[["✨","Arrange from Prompt","arrange"],["🎸","Jazz Metal","arrange"],["🥁","Funk Groove","arrange"],["•••","More Sounds","library"]]},
 {id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your GarageBand song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Download additional sounds, loops, and instruments.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
 const cardOf=id=>CARDS.find(c=>c.id===id);
@@ -514,7 +514,6 @@ function handleSub(c,label,mode){
  if(mode==="drummer"){selectInstrument("drums","drummer");return}
  if(mode==="sheet"){screen="sheet";render();return}
  if(mode==="arrange"){showArranger();return}
- if(mode==="ai"){showAiSongs();return}
  if(mode==="notesampler"){showNoteSampler();return}
  if(mode.startsWith("fret-")){fretKind=mode.slice(5);selectInstrument(c.id,"fret");
   const smp={electric:"Sampled Electric Guitar",acoustic:"Sampled Acoustic Guitar",bass:"Sampled Electric Bass",violin:"Sampled Violin"}[fretKind];
@@ -2029,7 +2028,6 @@ function showMainMenu(){sheet("Music Studio",card=>{
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
   ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
   ["✨ Arrange Song from Prompt (live samples)",()=>{showArranger()}],
-  ["🤖 AI Song Generator (free, like Suno)",()=>{showAiSongs()}],
   ["🎙️ Sample Individual Notes",()=>{showNoteSampler()}],
   ["🎛️ Sampler (16 pads)",()=>{selectInstrument("sampler","sampler")}],
   ["🎹 Connect External Keyboard (MIDI)",()=>{connectMidi()}],
