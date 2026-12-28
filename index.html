@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v79</title>
+<title>Music Studio v80</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1987,6 +1987,37 @@ function audioToMidi(){const inp=el("input");inp.type="file";inp.accept="audio/*
   catch(e){toast("Could not convert "+f.name)}}
   state.sel=state.tracks.length-1;save();screen="tracks";render()};
  inp.click()}
+
+const SAMPLE_LIBRARY=[
+ {name:"Mighty Funky",genre:"funk",src:"samples/mighty-funky.mp3",credit:"Music by https://www.free-stock-music.com (CC BY 4.0)"},
+ {name:"Rhythm Boulevard",genre:"jazz",src:"samples/rhythm-boulevard.mp3",credit:"Rhythm Boulevard by | e s c p | (CC BY 4.0)"},
+ {name:"Downtown Walk",genre:"hiphop jazz",src:"samples/downtown-walk.mp3",credit:"Downtown Walk by | e s c p | (CC BY 4.0)"},
+ {name:"Take Me to the Moon",genre:"soul rnb",src:"samples/take-me-to-the-moon.mp3",credit:"Take Me to the Moon by | e s c p | & Enlia (CC BY 4.0)"},
+ {name:"Signs To Nowhere",genre:"jazz noir",src:"samples/signs-to-nowhere.mp3",credit:"Music: Signs To Nowhere by Shane Ivers - https://www.silvermansound.com"},
+ {name:"Summer Rain",genre:"piano classical",src:"samples/summer-rain.mp3",credit:"Music: Summer Rain by Shane Ivers - https://www.silvermansound.com"},
+ {name:"Origami",genre:"jazz electronic",src:"samples/origami.mp3",credit:"Origami by Scott Buckley www.scottbuckley.com.au (CC BY 4.0)"},
+ {name:"Carefree",genre:"pop folk",src:"samples/carefree.mp3",credit:"Carefree Kevin MacLeod (incompetech.com) CC BY 4.0"}];
+const PRIVATE_PACKS=["LANDR Dusty Guitar (114)","LANDR Drums from Another Planet (186)","LANDR Jazzfeezy Vol.1 (174)","LANDR Psych-Funk-Wop (108)","LANDR 40 Best Free Piano (40)","LANDR Jazz Beat Maker (4)","LANDR Vocalfry (11)","Bluezone 6 packs","Noiiz 27 samples + 2 packs","Ghosthack 12 packs (emailed links)","YouTube Audio Library 8 tracks","NCS 2 tracks","Pixabay 4 tracks"];
+async function loadLibrarySample(item){ensureCtx();toast("Loading "+item.name+"…");
+ const r=await fetch(item.src);const arr=await r.arrayBuffer();
+ const buf=await actx.decodeAudioData(arr.slice(0));
+ const tr=newTrack("audio",item.name);tr.audio=true;tr.audioDur=buf.duration;audioBuffers[tr.id]=buf;
+ const ch=buf.getChannelData(0),peaks=[];
+ for(let i=0;i<128;i++){let mx=0;const a=Math.floor(i*ch.length/128),b=Math.floor((i+1)*ch.length/128);
+  for(let j=a;j<b;j+=40)mx=Math.max(mx,Math.abs(ch[j]));peaks.push(Math.max(.06,mx))}
+ tr.peaks=peaks;state.tracks.push(tr);
+ savePackLoop(item.name,arr);
+ toast(item.name+" added to multitrack. Credit: "+item.credit);
+ state.sel=state.tracks.length-1;save();screen="tracks";render()}
+function showSampleLibrary(){const m=el("div","sheetmenu");m.id="samplelib";
+ m.innerHTML="<h3>📦 Sample Library</h3><p style='color:#aaa;font-size:13px'>Tap a sample to add it to multitrack. Credits stay with each track.</p>";
+ SAMPLE_LIBRARY.forEach(it=>{const b=el("button","menubtn","▶ "+it.name+" · "+it.genre);
+  b.onclick=()=>{m.remove();loadLibrarySample(it)};m.append(b)});
+ const h=el("p","","Your private packs (import once, saved in app):");h.style.cssText="color:#fff;margin-top:14px";m.append(h);
+ PRIVATE_PACKS.forEach(p=>{const d=el("div","",p);d.style.cssText="color:#aaa;font-size:13px;padding:3px 0";m.append(d)});
+ const imp=el("button","menubtn","📦 Import Sample Pack");imp.onclick=()=>{m.remove();importSamplePack()};m.append(imp);
+ const c=el("button","menubtn","Close");c.onclick=()=>m.remove();m.append(c);
+ document.body.append(m)}
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
@@ -2548,7 +2579,7 @@ function showEq(tr){sheet("EQ — "+tr.name,card=>{
   b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
   card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
