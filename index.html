@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v25</title>
+<title>Music Studio v26</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -763,19 +763,128 @@ function renderSmartDrums(stage){const g=el("div","padGrid");g.style.gridTemplat
   b.onclick=()=>{snapshot();const t=drumTrack();t.drums={};DRUMMER[name](t);t.name=name;save();toast(name+" loaded. Press ▶.");render()};g.appendChild(b)})}
 function renderDrummer(stage){renderSmartDrums(stage)}
 let micRec=null,micUrl=null;
-function renderRecorder(stage){const w=el("div","recStage");
- w.innerHTML=`<div class="mic">🎤</div><p id="micHint">Record your voice or an instrument with the phone mic. If the mic is blocked inside this app, open the studio link in Safari and allow the microphone there.</p>`;
- const btn=el("button","bigBtn primary","🎤 Start Recording");btn.style.width="min(420px,92%)";
- const audio=el("audio");audio.controls=true;audio.className="hidden";
- btn.onclick=async()=>{if(micRec&&micRec.state==="recording"){micRec.stop();return}
-  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];micRec=new MediaRecorder(stream);
-   micRec.ondataavailable=e=>chunks.push(e.data);
-   micRec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:micRec.mimeType||"audio/webm"});
-    if(micUrl)URL.revokeObjectURL(micUrl);micUrl=URL.createObjectURL(blob);audio.src=micUrl;audio.classList.remove("hidden");
-    btn.textContent="🎤 Start Recording";$("#micHint").textContent="Clip recorded — play it below, or download it from the player menu."};
-   micRec.start();btn.textContent="⏹ Stop Recording";$("#micHint").textContent="Recording… tap Stop when done.";
-  }catch(e){$("#micHint").textContent="Mic blocked here ("+e.name+"). Open this link in Safari/Chrome and allow the microphone. Everything else still works."}};
- w.append(btn,audio);stage.appendChild(w)}
+let vocalBuf=null,vocalName="",vocalFx={low:0,mid:0,high:0,reverb:35,delay:0,autotune:0,key:0,comp:50};
+function renderRecorder(stage){const w=el("div");w.style.cssText="flex:1;overflow-y:auto;padding:14px;background:linear-gradient(180deg,#1a1030,#0b0b14);min-height:0";
+ stage.appendChild(w);
+ const head=el("div",null,"🎤 Recording Studio — EQ · Auto-Tune · Reverb");
+ head.style.cssText="font-size:21px;font-weight:900;margin-bottom:4px";w.appendChild(head);
+ const hint=el("p",null,vocalBuf?("Clip: "+vocalName+" — "+vocalBuf.duration.toFixed(1)+"s. Adjust EQ, Auto-Tune and effects, then Play or Download.")
+  :"Record your voice or upload a vocal. Then shape it with EQ, Auto-Tune, reverb and delay — all on your phone.");
+ hint.style.cssText="color:#c9c9d1;margin:4px 0 12px;line-height:1.5";w.appendChild(hint);
+ const row=el("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px";
+ const rec=el("button","bigBtn primary","🎤 Start Recording");rec.style.width="auto";rec.style.flex="1";
+ const up=el("button","bigBtn","📁 Upload Vocal");up.style.width="auto";up.style.flex="1";
+ row.append(rec,up);w.appendChild(row);
+ const wave=el("canvas");wave.style.cssText="width:100%;height:110px;background:#000;border-radius:12px;display:block;margin-bottom:12px";
+ w.appendChild(wave);
+ const drawWave=()=>{const dpr=devicePixelRatio||1,W=wave.clientWidth||700,H=110;
+  wave.width=W*dpr;wave.height=H*dpr;const c=wave.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle="#000";c.fillRect(0,0,W,H);c.strokeStyle="#333";c.beginPath();c.moveTo(0,H/2);c.lineTo(W,H/2);c.stroke();
+  if(!vocalBuf){c.fillStyle="#888";c.font="700 15px system-ui";c.fillText("No clip yet — record or upload",18,H/2-10);return}
+  const d=vocalBuf.getChannelData(0),step=Math.max(1,Math.floor(d.length/W));
+  c.fillStyle="#35d07f";
+  for(let x=0;x<W;x++){let mx=0;for(let i=0;i<step;i+=Math.max(1,step>>4))mx=Math.max(mx,Math.abs(d[x*step+i]||0));
+   c.fillRect(x,H/2-mx*H*0.48,1,Math.max(1,mx*H*0.96))}};
+ requestAnimationFrame(drawWave);
+ const slider=(label,key,min,max,unit)=>{const r=el("div");
+  r.style.cssText="display:flex;align-items:center;gap:12px;margin:9px 0";
+  const lab=el("div",null,label);lab.style.cssText="width:150px;font-weight:800";
+  const inp=el("input");inp.type="range";inp.min=min;inp.max=max;inp.value=vocalFx[key];inp.style.flex="1";
+  const val=el("div",null,vocalFx[key]+unit);val.style.cssText="width:64px;text-align:right;font-weight:700;color:#ffd60a";
+  inp.oninput=()=>{vocalFx[key]=+inp.value;val.textContent=inp.value+unit};
+  r.append(lab,inp,val);w.appendChild(r)};
+ slider("🎚️ EQ Low (bass)","low",-15,15," dB");
+ slider("🎚️ EQ Mid (voice)","mid",-15,15," dB");
+ slider("🎚️ EQ High (air)","high",-15,15," dB");
+ slider("🎤 Auto-Tune strength","autotune",0,100,"%");
+ slider("🌌 Reverb","reverb",0,100,"%");
+ slider("🔁 Delay / echo","delay",0,100,"%");
+ slider("🗜️ Compressor","comp",0,100,"%");
+ const keyRow=el("div");keyRow.style.cssText="display:flex;align-items:center;gap:12px;margin:9px 0";
+ keyRow.appendChild(el("b",null,"Auto-Tune key"));
+ const keySel=el("select");NOTE_NAMES.forEach((n,i)=>{const o=el("option",null,n+" major");o.value=i;
+  if(i===vocalFx.key)o.selected=true;keySel.appendChild(o)});
+ keySel.onchange=()=>vocalFx.key=+keySel.value;keyRow.appendChild(keySel);w.appendChild(keyRow);
+ const acts=el("div");acts.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px";
+ const playB=el("button","bigBtn primary","▶ Play with Effects");playB.style.width="auto";playB.style.flex="1";
+ const dlB=el("button","bigBtn","⬇ Download Processed WAV");dlB.style.width="auto";dlB.style.flex="1";
+ const trackB=el("button","bigBtn","➕ Add to Song as Loop");trackB.style.width="auto";trackB.style.flex="1";
+ acts.append(playB,dlB,trackB);w.appendChild(acts);
+ playB.onclick=async()=>{if(!vocalBuf){toast("Record or upload a vocal first.");return}
+  ensureCtx();const buf=await renderVocal();const src=actx.createBufferSource();
+  src.buffer=buf;src.connect(master);src.start();toast("Playing with EQ, Auto-Tune and effects.")};
+ dlB.onclick=async()=>{if(!vocalBuf){toast("Record or upload a vocal first.");return}
+  const buf=await renderVocal();download(bufferToWav(buf),"vocal-processed.wav");toast("Processed vocal downloaded.")};
+ trackB.onclick=async()=>{if(!vocalBuf){toast("Record or upload a vocal first.");return}
+  ensureCtx();const buf=await renderVocal();const src=actx.createBufferSource();
+  src.buffer=buf;src.loop=true;src.connect(master);src.start();
+  toast("Vocal looping over your song. Reload page to stop it.")};
+ up.onclick=()=>{const inp=el("input");inp.type="file";inp.accept="audio/*";
+  inp.onchange=async()=>{if(!inp.files[0])return;ensureCtx();
+   vocalBuf=await actx.decodeAudioData(await inp.files[0].arrayBuffer());
+   vocalName=inp.files[0].name;render()};inp.click()};
+ rec.onclick=async()=>{if(micRec&&micRec.state==="recording"){micRec.stop();return}
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
+   micRec=new MediaRecorder(stream);micRec.ondataavailable=e=>chunks.push(e.data);
+   micRec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());ensureCtx();
+    vocalBuf=await actx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+    vocalName="My Recording";render()};
+   micRec.start();rec.textContent="⏹ Stop Recording";hint.textContent="Recording… sing, then tap Stop.";
+  }catch(e){hint.textContent="Mic blocked here ("+e.name+"). Open this link in Safari/Chrome and allow the microphone."}}}}
+function detectPitch(data,sr){let best=0,bestCorr=0;
+ const minP=Math.floor(sr/600),maxP=Math.floor(sr/70);
+ for(let p=minP;p<=maxP;p++){let corr=0;for(let i=0;i<data.length-p;i+=2)corr+=data[i]*data[i+p];
+  if(corr>bestCorr){bestCorr=corr;best=p}}
+ return best?sr/best:0}
+async function renderVocal(){const sr=vocalBuf.sampleRate;
+ const off=new OfflineAudioContext(2,Math.ceil(sr*(vocalBuf.duration+2.5)),sr);
+ const low=off.createBiquadFilter();low.type="lowshelf";low.frequency.value=200;low.gain.value=vocalFx.low;
+ const mid=off.createBiquadFilter();mid.type="peaking";mid.frequency.value=1000;mid.Q.value=.8;mid.gain.value=vocalFx.mid;
+ const high=off.createBiquadFilter();high.type="highshelf";high.frequency.value=6000;high.gain.value=vocalFx.high;
+ const comp=off.createDynamicsCompressor();
+ comp.threshold.value=-12-vocalFx.comp*.25;comp.ratio.value=2+vocalFx.comp/14;
+ low.connect(mid);mid.connect(high);high.connect(comp);comp.connect(off.destination);
+ if(vocalFx.reverb>0){const conv=off.createConvolver();
+  const len=sr*2.2,imp=off.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=imp.getChannelData(ch);
+   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
+  conv.buffer=imp;const g=off.createGain();g.gain.value=vocalFx.reverb/100*.85;
+  comp.connect(conv);conv.connect(g);g.connect(off.destination)}
+ if(vocalFx.delay>0){const d=off.createDelay(2);d.delayTime.value=stepDur()*3;
+  const fb=off.createGain();fb.gain.value=.35;
+  const g=off.createGain();g.gain.value=vocalFx.delay/100*.6;
+  comp.connect(d);d.connect(fb);fb.connect(d);d.connect(g);g.connect(off.destination)}
+ if(vocalFx.autotune>0){const data=vocalBuf.getChannelData(0),seg=Math.floor(sr*.06);
+  const scale=[0,2,4,5,7,9,11];
+  for(let start=0;start<vocalBuf.length;start+=seg){
+   const slice=data.subarray(start,Math.min(start+seg,data.length));
+   let rms=0;slice.forEach(v=>rms+=v*v);rms=Math.sqrt(rms/slice.length);
+   const src=off.createBufferSource();src.buffer=vocalBuf;
+   let rate=1;
+   if(rms>.015){const f=detectPitch(slice,sr);
+    if(f>60&&f<900){const midi=69+12*Math.log2(f/440);
+     let bestNote=Math.round(midi),bestDist=99;
+     for(let m=Math.floor(midi)-2;m<=Math.ceil(midi)+2;m++){
+      if(scale.includes(((m-vocalFx.key)%12+12)%12)&&Math.abs(m-midi)<bestDist){bestDist=Math.abs(m-midi);bestNote=m}}
+     rate=Math.pow(2,(bestNote-midi)*vocalFx.autotune/100/12)}}
+   src.playbackRate.value=rate;
+   const g=off.createGain();const t=start/sr,dur=seg/sr;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.012);
+   g.gain.setValueAtTime(1,t+dur-.012);g.gain.linearRampToValueAtTime(0,t+dur+.012);
+   src.connect(g);g.connect(low);src.start(t,start/sr,dur+.03)}}
+ else{const src=off.createBufferSource();src.buffer=vocalBuf;src.connect(low);src.start()}
+ return off.startRendering()}
+function bufferToWav(buf){const ch=Math.min(2,buf.numberOfChannels),len=buf.length*ch*2+44;
+ const out=new ArrayBuffer(len),v=new DataView(out);
+ const wstr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ wstr(0,"RIFF");v.setUint32(4,len-8,true);wstr(8,"WAVEfmt ");v.setUint32(16,16,true);
+ v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,buf.sampleRate,true);
+ v.setUint32(28,buf.sampleRate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);
+ wstr(36,"data");v.setUint32(40,len-44,true);
+ let o=44;for(let i=0;i<buf.length;i++)for(let c=0;c<ch;c++){
+  const s=Math.max(-1,Math.min(1,buf.getChannelData(c)[i]));
+  v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
+ return new Blob([out],{type:"audio/wav"})}
 function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*";
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;ensureCtx();
   try{const buf=await actx.decodeAudioData(await f.arrayBuffer());const src=actx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(master);src.start();
