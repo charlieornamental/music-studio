@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v7</title>
+<title>Music Studio v8</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -186,7 +186,7 @@ drummer:`<svg viewBox="0 0 200 150"><ellipse cx="42" cy="42" rx="36" ry="13" fil
 external:`<svg viewBox="0 0 200 150"><rect x="38" y="28" width="124" height="94" rx="16" fill="#9a9aa3"/><path d="M62 75h64M104 48l28 27-28 27" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 library:`<svg viewBox="0 0 200 150"><rect x="34" y="96" width="132" height="26" rx="5" fill="#2ea8ff"/><rect x="44" y="68" width="112" height="26" rx="5" fill="#bf7bff"/><rect x="54" y="40" width="92" height="26" rx="5" fill="#ff8a1e"/><rect x="66" y="14" width="68" height="24" rx="5" fill="#37d67a"/></svg>`};
 const CARDS=[
-{id:"piano",title:"KEYBOARD",desc:"Play an onscreen keyboard using piano, organ, synth and other sounds.",track:"Classical Grand",ico:"🎹",oct:4,subs:[["▦","Smart Piano","smart"],["🎹","Alchemy Synth","keys-synth"],["♪","Sampler","keys-sampler"],["•••","More Sounds","library"]]},
+{id:"piano",title:"KEYBOARD",desc:"Play an onscreen keyboard using piano, organ, synth and other sounds.",track:"Classical Grand",ico:"🎹",oct:4,subs:[["▦","Smart Piano","smart"],["🎹","Synth Keyboard","keys-synth"],["🎛️","Sampler","sampler"],["🎹","External Keyboard","midi"]]},
 {id:"drums",title:"DRUMS",desc:"Create beats using a variety of acoustic and electronic drums.",track:"Four On The Floor",ico:"🥁",subs:[["▦","Smart Drums","smartdrums"],["🥁","Acoustic Drums","kit"],["▤","Beat Sequencer","sequencer"],["•••","More Sounds","library"]]},
 {id:"amp",title:"AMP",desc:"Plug in and play electric guitar or bass through a variety of amps and effects.",track:"Guitar Amp",ico:"🔊",oct:3,subs:[["🎸","Electric Guitar","fret-electric"],["🔥","Crunch","keys"],["⚡","Lead","keys"],["•••","More Sounds","library"]]},
 {id:"recorder",title:"AUDIO RECORDER",desc:"Record your voice or other instruments using the built-in microphone.",track:"Audio Recorder",ico:"🎤",subs:[["🎤","Voice","recorder"],["🤖","Fun","recorder"],["⏺","Recorder","recorder"],["•••","More Sounds","library"]]},
@@ -195,7 +195,10 @@ const CARDS=[
 {id:"guitar",title:"GUITAR",desc:"Strum and pick acoustic and electric guitars. Tap any string and fret.",track:"Acoustic Guitar",ico:"🪕",oct:3,subs:[["🎸","Electric","fret-electric"],["🪕","Acoustic","fret-acoustic"],["▦","Smart Guitar","smart"],["•••","More Sounds","library"]]},
 {id:"world",title:"WORLD",desc:"Play instruments from around the world, from marimba to sitar.",track:"World Marimba",ico:"🌍",oct:4,subs:[["▦","Smart World","smart"],["🎹","Notes","keys"],["▤","Scales","scales"],["•••","More Sounds","library"]]},
 {id:"drummer",title:"DRUMMER",desc:"Add a virtual drummer that plays along with your song.",track:"Drummer",ico:"🕺",subs:[["🥁","Rock","drummer"],["🎷","Jazz","drummer"],["🎧","Hip-Hop","drummer"],["•••","More Sounds","library"]]},
-{id:"brass",title:"BRASS & SAX",desc:"Trumpet, saxophone, trombone, French horn and tuba.",track:"Trumpet",ico:"🎺",oct:4,subs:[["🎺","Trumpet","keys"],["🎷","Saxophone","keys"],["📯","French Horn","keys"],["•••","More Sounds","library"]]},
+{id:"synth",title:"KEYBOARDS & SYNTH",desc:"Synth keyboards, electric piano, organ and pads.",track:"Aurora Pad",ico:"🎹",oct:4,subs:[["🎹","Synth Keys","keys"],["⚡","Electric Piano","keys"],["⛪","Organ","keys"],["•••","More Sounds","library"]]},
+{id:"sax",title:"SAXOPHONES",desc:"Alto and tenor saxophone, sampled and synth.",track:"Saxophone",ico:"🎷",oct:4,subs:[["🎷","Alto Sax","keys"],["🎷","Tenor Sax","keys"],["🎹","Notes","keys"],["•••","More Sounds","library"]]},
+{id:"brass",title:"HORNS & BRASS",desc:"Trumpet, French horn, trombone and tuba.",track:"Trumpet",ico:"🎺",oct:4,subs:[["🎺","Trumpet","keys"],["📯","French Horn","keys"],["🎺","Trombone","keys"],["•••","More Sounds","library"]]},
+{id:"sampler",title:"SAMPLER",desc:"Record or upload any sound, chop it into 16 pads and play it.",track:"Sampler",ico:"🎛️",subs:[["🎛️","16 Pads","sampler"],["🎤","Record Sample","sampler"],["📁","Upload Sample","sampler"],["•••","More Sounds","library"]]},
 {id:"choir",title:"CHOIR & VOICE",desc:"Choirs, voices and vocal pads you can play like keys.",track:"Choir Ah",ico:"🎤",oct:4,subs:[["🎤","Choir","keys"],["😮","Soft Ooh","keys"],["⛪","Cathedral","keys"],["•••","More Sounds","library"]]},
 {id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Hundreds of free sounds: keyboards, synths, guitars, drums and more.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
@@ -328,7 +331,7 @@ function selectInstrument(id,mode){ensureCtx();goFullscreen();
  if(mode==="library"){libCat=libCatFor(id);screen="library";render();return}
  if(mode==="drummer"){screen="play";playMode="drummer";render();return}
  playMode=mode||(id==="drums"?"kit":"keys");screen="play";save();render()}
-function libCatFor(id){return{piano:"Keyboards",drums:"Drums & Kits",amp:"Amp",strings:"Strings",bass:"Bass",guitar:"Guitars",world:"World",drummer:"Drums & Kits",recorder:"Vox & Choir"}[id]||"Keyboards"}
+function libCatFor(id){return{piano:"Keyboards",drums:"Drums & Kits",amp:"Amp",strings:"Strings",bass:"Bass",guitar:"Guitars",world:"World",drummer:"Drums & Kits",recorder:"Vox & Choir",synth:"Alchemy Synth",sax:"Brass",brass:"Brass",choir:"Vox & Choir",sampler:"🎙️ Sampled Instruments"}[id]||"Keyboards"}
 
 /* ===== FX plugin rack (original effects, FL-style mixer plugins) ===== */
 const FX_DEFS=[["reverb","Studio Reverb","🌌"],["delay","Studio Delay","🔁"],["chorus","Chorus","🌊"],["drive","Distortion","🔥"],["filter","Filter EQ","🎚️"],["width","Stereo Widener","↔️"]];
@@ -404,6 +407,8 @@ function renderBrowser(){const w=el("div","browser");
 function handleSub(c,label,mode){
  if(mode==="library"){if(c.id!=="library"&&c.id!=="external")selectInstrument(c.id,"library");else{libCat=c.id==="library"?(label==="Drums"?"Drums & Kits":label==="Guitars"?"Guitars":"Keyboards"):"Keyboards";screen="library";render()}return}
  if(mode==="import"){importAudio();return}
+ if(mode==="midi"){connectMidi();selectInstrument(c.id==="library"?"piano":c.id,"keys");return}
+ if(mode==="sampler"){selectInstrument("sampler","sampler");return}
  if(mode==="recorder"){playMode="recorder";screen="play";render();return}
  if(mode==="drummer"){selectInstrument("drums","drummer");return}
  if(mode.startsWith("fret-")){fretKind=mode.slice(5);selectInstrument(c.id,"fret");
@@ -411,7 +416,7 @@ function handleSub(c,label,mode){
   const p=SAMPLED.find(x=>x.name===smp);if(p)assignPreset({name:p.name,cat:"🎙️ Sampled Instruments",ico:"🎸",inst:p.inst,sampled:p.id},false);
   return}
  selectInstrument(c.id,mode==="keys-synth"||mode==="keys-sampler"?"keys":mode);
- if(c.id==="brass"||c.id==="choir"){const map={Trumpet:"Sampled Trumpet",Saxophone:"Sampled Saxophone","French Horn":"Sampled French Horn"};
+ if(c.id==="brass"||c.id==="choir"||c.id==="sax"||c.id==="synth"){const map={Trumpet:"Sampled Trumpet",Saxophone:"Sampled Saxophone","Alto Sax":"Sampled Saxophone","Tenor Sax":"Sampled Saxophone","French Horn":"Sampled French Horn",Trombone:"Sampled Trombone",Organ:"Sampled Organ"};
   const p=SAMPLED.find(x=>x.name===map[label]);if(p)assignPreset({name:p.name,cat:"🎙️ Sampled Instruments",ico:"🎺",inst:p.inst,sampled:p.id},false);
   else{const q=LIBRARY.find(x=>x.name===label);if(q)assignPreset(q,false)}}
  if(mode==="keys-synth")assignPreset(LIBRARY.find(p=>p.name==="Aurora Pad"),false);
@@ -533,6 +538,11 @@ document.addEventListener("keydown",e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.tes
   if(z){z.style.background="rgba(255,138,30,.45)";setTimeout(()=>z.style.background="",220)}}});
 
 function renderKeys(stage){const tr=selTrack();stage.appendChild(instStrip(tr&&tr.inst!=="piano"));
+ const bannerImg={synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",choir:"img/strings-world.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",guitar:"img/acoustic.jpg",amp:"img/electric.jpg",bass:"img/bass.jpg"}[tr?tr.inst:""];
+ if(bannerImg){const b=el("div");b.style.cssText=`height:17dvh;min-height:74px;background:url(${bannerImg}) center 62%/cover;position:relative;flex:none`;
+  const cap=el("div",null,(tr?tr.name:"")+" — play it on the keys below, or connect an external keyboard (menu ▾).");
+  cap.style.cssText="position:absolute;left:12px;bottom:8px;background:rgba(10,10,14,.78);border-radius:9px;padding:6px 10px;font-weight:800;font-size:13px";
+  b.appendChild(cap);stage.appendChild(b)}
  const wrap=el("div");wrap.style.cssText="flex:1;display:flex;align-items:center;justify-content:center;background:#0b0b0e;min-height:0;overflow:hidden";
  const photo=el("div");photo.style.cssText="position:relative;width:min(100vw,calc((100dvh - 118px)*1.777));aspect-ratio:16/9;background:url(img/piano.jpg) center/cover;touch-action:none;user-select:none";
  wrap.appendChild(photo);stage.appendChild(wrap);
@@ -880,6 +890,71 @@ function renderFret(stage){const def=FRET_DEF[fretKind]||FRET_DEF.electric;
  lib.onclick=()=>{libCat=libCatFor(selTrack()?selTrack().inst:"guitar");screen="library";render()};
  photo.appendChild(lib)}
 
+
+/* ===== sampler: record/upload, 16 chop pads ===== */
+let sampleBuf=null,sampleName="",sampleMode="chop";
+function renderSampler(stage){const wrap=el("div","photoWrap");stage.appendChild(wrap);
+ const photo=el("div","photo");photo.style.backgroundImage="url(img/sampler.jpg)";wrap.appendChild(photo);
+ const panel=el("div");panel.style.cssText="position:absolute;inset:0;background:rgba(8,8,12,.72);display:flex;flex-direction:column;padding:12px;gap:10px";
+ photo.appendChild(panel);
+ const head=el("div");head.style.cssText="display:flex;gap:7px;flex-wrap:wrap;align-items:center";
+ const title=el("b",null,"🎛️ Sampler"+(sampleName?" — "+sampleName:""));title.style.fontSize="17px";head.appendChild(title);
+ const rec=el("button","stripBtn","🎤 Record 4s");rec.onclick=recordSample;
+ const up=el("button","stripBtn","📁 Upload Sound");up.onclick=uploadSample;
+ const demo=el("button","stripBtn","Demo Chop");demo.onclick=demoSample;
+ const modeB=el("button","stripBtn","Mode: "+(sampleMode==="chop"?"Chop 16":"Pitch Keys"));
+ modeB.onclick=()=>{sampleMode=sampleMode==="chop"?"pitch":"chop";render()};
+ head.append(rec,up,demo,modeB);panel.appendChild(head);
+ const info=el("div",null,sampleBuf?(sampleMode==="chop"?"Tap a pad to play that slice of your sound.":"Tap pads to play your sound pitched like piano keys.")
+  :"Record your voice or upload any song/sound. It gets chopped into 16 playable pads — right here on your phone.");
+ info.style.cssText="color:#d8d8e0;font-weight:600;font-size:13.5px";panel.appendChild(info);
+ const grid=el("div");grid.style.cssText="flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:9px;min-height:0";
+ panel.appendChild(grid);
+ const colors=["#ff453a","#ff9f0a","#ffd60a","#30d158","#64d2ff","#0a84ff","#bf5af2","#ff375f"];
+ for(let i=0;i<16;i++){const pad=el("button",null,String(i+1));
+  pad.style.cssText=`border:none;border-radius:14px;font-size:19px;font-weight:900;color:#fff;background:${colors[i%8]};opacity:${sampleBuf?1:.45};cursor:pointer;box-shadow:inset 0 -6px 0 rgba(0,0,0,.28)`;
+  pad.onclick=()=>{if(!sampleBuf){toast("Record or upload a sound first — or tap Demo Chop.");return}
+   pad.style.transform="scale(.94)";setTimeout(()=>pad.style.transform="",130);playSlice(i)};
+  grid.appendChild(pad)}}
+function playSlice(i){ensureCtx();const src=actx.createBufferSource();src.buffer=sampleBuf;
+ const g=actx.createGain();g.gain.value=.95;src.connect(g);g.connect(trackDest(selTrack()||mkTrack("sampler")));
+ if(sampleMode==="chop"){const slice=sampleBuf.duration/16;src.start(actx.currentTime,i*slice,slice+.05)}
+ else{src.playbackRate.value=Math.pow(2,(i-7)/12);src.start()}
+ recordNote(60+i)}
+async function recordSample(){ensureCtx();try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mr=new MediaRecorder(stream),chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
+   sampleBuf=await actx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+   sampleName="My Recording";render();toast("Sample recorded — tap the pads.")};
+  mr.start();toast("Recording… make your sound, 4 seconds.");setTimeout(()=>mr.state!=="inactive"&&mr.stop(),4000);
+ }catch(e){toast("Microphone blocked. Allow mic access, or Upload Sound instead.")}}
+function uploadSample(){const inp=el("input");inp.type="file";inp.accept="audio/*";
+ inp.onchange=async()=>{if(!inp.files[0])return;ensureCtx();
+  try{sampleBuf=await actx.decodeAudioData(await inp.files[0].arrayBuffer());
+   sampleName=inp.files[0].name.replace(/\.[^.]+$/,"");render();toast("Sample loaded — 16 pads ready.")}
+  catch(e){toast("Could not read that audio file.")}};inp.click()}
+function demoSample(){ensureCtx();const sr=actx.sampleRate;sampleBuf=actx.createBuffer(1,sr*2,sr);
+ const d=sampleBuf.getChannelData(0),notes=[60,64,67,72,67,64,69,65,62,65,69,74,72,69,67,64];
+ notes.forEach((m,i)=>{const f=freq(m),start=Math.floor(i*sr/8);
+  for(let j=0;j<sr/8;j++){const t=j/sr;d[start+j]=.55*Math.sin(2*Math.PI*f*t)*Math.exp(-t*7)+.2*Math.sin(4*Math.PI*f*t)*Math.exp(-t*9)}});
+ sampleName="Demo Melody";render();toast("Demo chopped into 16 pads — tap them in order.")}
+/* ===== external keyboard (Web MIDI) ===== */
+let midiAccess=null,midiNames=[];
+async function connectMidi(){ensureCtx();
+ if(!navigator.requestMIDIAccess){toast("This browser has no Web MIDI. iPhone Safari cannot connect external keyboards — use Chrome on a computer/Android with a USB or Bluetooth MIDI keyboard.");return}
+ try{midiAccess=await navigator.requestMIDIAccess({sysex:false});
+  const hook=()=>{midiNames=[];midiAccess.inputs.forEach(inp=>{midiNames.push(inp.name||"MIDI Keyboard");inp.onmidimessage=onMidiMsg});
+   toast(midiNames.length?"External keyboard connected: "+midiNames.join(", ")+" — play it, it plays the selected track."
+    :"No MIDI keyboard found yet. Plug it in / pair Bluetooth, then tap External Keyboard again.")};
+  midiAccess.onstatechange=hook;hook();
+ }catch(e){toast("MIDI permission denied. Allow it in the browser prompt, then try again.")}}
+function onMidiMsg(e){const[st,note,vel]=e.data,cmd=st&0xf0;
+ if(cmd===0x90&&vel>0){noteOn(note);
+  document.querySelectorAll(`[data-midi="${note}"]`).forEach(z=>{z.style.background="rgba(255,214,10,.65)";setTimeout(()=>z.style.background="",240)})}
+ else if(cmd===0xb0&&note===64){sustainOn=vel>=64}
+ else if(cmd===0xb0&&note===1){/* mod wheel ignored */}}
+
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody";
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
@@ -960,7 +1035,9 @@ function showMainMenu(){sheet("Music Studio",card=>{
   ["✨ AI Sound Generator",()=>{libCat="✨ AI Generator";screen="library";render()}],
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
-  ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}]]
+  ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
+  ["🎛️ Sampler (16 pads)",()=>{selectInstrument("sampler","sampler")}],
+  ["🎹 Connect External Keyboard (MIDI)",()=>{connectMidi()}]]
  .forEach(([label,fn])=>{const b=el("button","bigBtn",label);b.onclick=()=>{document.querySelector(".sheet").remove();fn()};card.appendChild(b)})})}
 function showSettings(){sheet("Song Settings",card=>{
  const bpm=el("input");bpm.type="range";bpm.min=40;bpm.max=220;bpm.value=state.bpm;
