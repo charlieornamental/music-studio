@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v41</title>
+<title>Music Studio v42</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1969,9 +1969,18 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    if(s%2===0&&rnd()>(jazz?.35:.5)){
     const deg=scale[Math.floor(rnd()*scale.length)];
     put(lead,step,[72+root+deg+(rnd()>.8?12:0)])}}}
+ /* automatic EQ + effects, mixed per genre, embedded in the creation */
+ const fxSet=(tr,fx,vol,pan)=>{tr.fx={};Object.entries(fx).forEach(([k,v])=>tr.fx[k]={on:v>0,amt:v});
+  tr.vol=vol;tr.pan=pan};
+ const wet=/ambient|dream|space|cathedral|reverb|echo/.test(p)?.85:/jazz|blues/.test(p)?.5:.35;
+ fxSet(drums,{reverb:wet*.45,filter:metal?.25:.55,width:.3},.95,0);
+ fxSet(bass,{filter:.72,drive:metal?.55:funk?.25:.12},1,0);
+ fxSet(chords,{reverb:wet,chorus:metal?.15:.4,drive:metal?.8:0,delay:jazz?.3:.15,width:.55},.8,-.18);
+ fxSet(pad,{reverb:Math.min(1,wet+.25),chorus:.65,width:.85,filter:.6},.5,.22);
+ fxSet(lead,{reverb:wet+.1,delay:/echo|dub/.test(p)?.6:.32,chorus:.2,width:.35},.95,.08);
  state.tracks=[drums,bass,chords,pad,lead];state.sel=4;curBar=0;save();
  screen="tracks";render();
- toast("Arranged from your prompt at "+state.bpm+" BPM — press ▶. Every track is editable.");
+ toast("Arranged at "+state.bpm+" BPM with auto EQ, reverb and effects mixed in. Every track is editable.");
  if(!playing)play()}
 function savedSongs(){try{return JSON.parse(localStorage.getItem("music-studio-songs")||"[]")}catch(e){return[]}}
 function storeSongs(list){try{localStorage.setItem("music-studio-songs",JSON.stringify(list))}catch(e){}}
