@@ -830,7 +830,7 @@ function renderRecorder(stage){const w=el("div");w.style.cssText="flex:1;overflo
     vocalBuf=await actx.decodeAudioData(await new Blob(chunks).arrayBuffer());
     vocalName="My Recording";render()};
    micRec.start();rec.textContent="⏹ Stop Recording";hint.textContent="Recording… sing, then tap Stop.";
-  }catch(e){hint.textContent="Mic blocked here ("+e.name+"). Open this link in Safari/Chrome and allow the microphone."}}}}
+  }catch(e){hint.textContent="Mic blocked here ("+e.name+"). Open this link in Safari/Chrome and allow the microphone."}}}
 function detectPitch(data,sr){let best=0,bestCorr=0;
  const minP=Math.floor(sr/600),maxP=Math.floor(sr/70);
  for(let p=minP;p<=maxP;p++){let corr=0;for(let i=0;i<data.length-p;i+=2)corr+=data[i]*data[i+p];
