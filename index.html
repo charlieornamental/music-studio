@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v88</title>
+<title>Music Studio v89</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1261,7 +1261,8 @@ function parseMidiData(buf){
 function openMidiFile(file){
  const load=async f=>{
   try{
-   const data=parseMidiData(await f.arrayBuffer());
+   const buf=f.arrayBuffer?await f.arrayBuffer():await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsArrayBuffer(f)});
+   const data=parseMidiData(buf);
    if(!data.tracks.length){toast("That MIDI file has no notes in it.");return}
    snapshot();
    const bars=Math.min(200,data.bars),maxStep=bars*16;
@@ -1280,10 +1281,15 @@ function openMidiFile(file){
    state.sel=0;curBar=0;screen="tracks";save();render();
    const notes=data.tracks.reduce((n,t)=>n+t.events.length,0);
    toast("🎹 Opened "+f.name+" — "+state.tracks.length+" tracks, "+notes+" notes, "+bars+" bars at "+state.bpm+" BPM."+(data.bars>200?" Song cut at 200 bars.":"")+" Undo (↩) brings your old song back.");
-  }catch(e){toast("Could not open that file — it needs to be a .mid or .midi file.")}};
+  }catch(e){
+   if(/\.band$/i.test(f.name))toast("That's a GarageBand project (.band), not a MIDI file. Export/share it as .mid first, then open that here.");
+   else if(/\.(m4a|mp3|wav|aiff?|caf)$/i.test(f.name))toast("That's an audio file — use External › Import Audio for that one. Open MIDI is for .mid files.");
+   else toast("Could not open "+f.name+" — it needs to be a .mid or .midi file.")}};
  if(file){load(file);return}
- const inp=el("input");inp.type="file";inp.accept=".mid,.midi,audio/midi,audio/x-midi";
- inp.onchange=()=>{if(inp.files[0])load(inp.files[0])};
+ const inp=el("input");inp.type="file";inp.accept="*/*";
+ inp.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+ document.body.appendChild(inp);
+ inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)load(f)};
  inp.click()}
 
 /* ===== tracks screen, like the video ===== */
@@ -1385,6 +1391,7 @@ function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stag
   ["Trim",()=>{snapshot();const tr=selTrack();
     Object.keys(tr.notes).forEach(k=>{if(+k>=16)delete tr.notes[k]});
     Object.keys(tr.drums).forEach(k=>{if(+k>=16)delete tr.drums[k]});save();render();toast("Trimmed to first bar")}],
+  ["🎹 Open MIDI",()=>openMidiFile()],
   ["Sections",showSongSections],
   ["Settings",showTrackSettings]].forEach(([label,fn])=>{
    const b=el("button",label==="Delete"?"danger":"",label);b.onclick=fn;ab.appendChild(b)});
@@ -1411,7 +1418,9 @@ function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stag
   lane.appendChild(reg);row.append(head,lane);stage.appendChild(row)});
  const add=el("div","addRow");const plus=el("button","plus","+");
  plus.onclick=showAddTrack;
- add.append(plus,el("span",null,"Add instrument track — unlimited ("+state.tracks.length+" tracks, scroll ↕ ↔)"));stage.appendChild(add)}
+ add.append(plus,el("span",null,"Add instrument track — unlimited ("+state.tracks.length+" tracks, scroll ↕ ↔)"));
+ const om=el("button","plus","🎹");om.title="Open MIDI file";om.onclick=()=>openMidiFile();
+ add.append(om,el("span",null,"Open MIDI file (.mid)"));stage.appendChild(add)}
 function renderLoops(){const w=el("div","loops");app.appendChild(w);
  const cols=[["Drums","drums",Object.keys(DRUMMER).slice(0,4)],["Bass","bass",["Am","F","C","G"]],
   ["Keyboard","piano",["Am","F","C","G"]],["Guitar","amp",["Am","F","C","G"]]];
