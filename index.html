@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v16</title>
+<title>Music Studio v17</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1111,11 +1111,17 @@ function showAiSongs(){sheet("🤖 AI Song Generator — free, like Suno",card=>
   ["🌊 Stable Audio — free plan, commercial licence","https://stableaudio.com"],
   ["🎤 Flow Music — free downloads","https://www.flowmusic.app"],
   ["☀️ Suno — 50 free credits a day","https://suno.com"],
-  ["🎧 Mureka — AI songs, stems, free tier","https://www.mureka.ai"]];
+  ["🎧 Mureka — AI songs, stems, free tier","https://www.mureka.ai"],
+  ["🎵 Udio Song Builder — free tier","https://www.udio.com/song-builder"]];
  sites.forEach(([label,url])=>{const b=el("button","bigBtn",label);
   b.onclick=async()=>{const prompt=inp.value.trim();
    if(prompt){try{await navigator.clipboard.writeText(prompt);toast("Prompt copied — paste it on the site.")}catch(e){}}
    window.open(url,"_blank")};card.appendChild(b)});
+ const notePack=el("button","bigBtn","🎹 Copy note-pack prompt (generate individual notes)");
+ notePack.onclick=async()=>{const inst=inp.value.trim()||"grand piano";
+  const prompt="Solo "+inst+" only, no accompaniment, no drums, no vocals. Play a slow clear chromatic scale one single note at a time from C3 to C5, each note held 2 seconds with silence between notes, clean dry studio recording, same volume every note.";
+  try{await navigator.clipboard.writeText(prompt);toast("Note-pack prompt copied. Paste it in Suno/Mureka/Udio/ACE-Step, download, then Sample Individual Notes → Upload scale recording.")}catch(e){toast(prompt)}};
+ card.appendChild(notePack);
  const imp=el("button","bigBtn primary","📥 Import generated song into Sampler");
  imp.onclick=()=>{document.querySelector(".sheet").remove();selectInstrument("sampler","sampler");setTimeout(uploadSample,350)};
  card.appendChild(imp);
