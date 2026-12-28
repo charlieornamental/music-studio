@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v36</title>
+<title>Music Studio v37</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -285,6 +285,8 @@ const CARDS=[
 {id:"brass",title:"HORNS & BRASS",desc:"Trumpet, French horn, trombone and tuba.",track:"Trumpet",ico:"🎺",oct:4,subs:[["🎺","Trumpet","photo"],["📯","French Horn","photo"],["🎺","Trombone","photo"],["•••","More Sounds","library"]]},
 {id:"sampler",title:"SAMPLER",desc:"Record or upload any sound, chop it into 16 pads and play it.",track:"Sampler",ico:"🎛️",subs:[["🎛️","16 Pads","sampler"],["🎤","Record Sample","sampler"],["📁","Upload Sample","sampler"],["•••","More Sounds","library"]]},
 {id:"choir",title:"CHOIR & VOICE",desc:"Choirs, voices and vocal pads you can play like keys.",track:"Choir Ah",ico:"🎤",oct:4,subs:[["🎤","Choir","photo"],["😮","Soft Ooh","photo"],["⛪","Cathedral","photo"],["•••","More Sounds","library"]]},
+{id:"sheetmusic",title:"SHEET MUSIC",desc:"Turn any song into sheet music. Hear playback, follow the falling notes, download the score.",ico:"🎼",subs:[["🎼","Song to Sheet","sheet"],["📁","Upload Song","sheet"],["⬇","Download Score","sheet"],["•••","More","sheet"]]},
+{id:"aicreator",title:"AI SONG CREATOR",desc:"Arrange a full song from a prompt with live sampled instruments, or generate with free AI.",ico:"✨",subs:[["✨","Arrange from Prompt","arrange"],["🤖","Free AI Generators","ai"],["🎙️","Sample Notes","notesampler"],["•••","More Sounds","library"]]},
 {id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your GarageBand song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Download additional sounds, loops, and instruments.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
 const cardOf=id=>CARDS.find(c=>c.id===id);
@@ -485,11 +487,13 @@ function renderBrowser(){const w=el("div","browser");
  const top=el("div","browTop");const back=el("button","back","‹ Back");back.onclick=()=>{screen="tracks";render()};
  top.appendChild(back);top.appendChild(segBar());w.appendChild(top);
  const cards=el("div","cards");
- const ORDER=["piano","drums","amp","recorder","strings","bass","guitar","world","drummer","external","library","synth","sax","brass","sampler","choir"];
+ const ORDER=["piano","drums","amp","recorder","strings","bass","guitar","world","drummer","sheetmusic","aicreator","external","library","synth","sax","brass","sampler","choir"];
  const ordered=ORDER.map(id=>cardOf(id)).filter(Boolean);
  ordered.forEach((c,i)=>{const card=el("div","card");
   const main=el("div","cardMain",`<div class="cardArt">${cardArt(c.id)}</div><div><h1>${c.title}</h1><p>${c.desc}</p></div>`);
-  main.onclick=()=>selectInstrument(c.id,c.id==="library"?"library":c.id==="drummer"?"drummer":undefined);
+  main.onclick=()=>{if(c.id==="sheetmusic"){screen="sheet";render()}
+   else if(c.id==="aicreator"){showArranger()}
+   else selectInstrument(c.id,c.id==="library"?"library":c.id==="drummer"?"drummer":undefined)};
   card.appendChild(main);
   const subs=el("div","cardSubs");
   c.subs.forEach(([ico,label,mode])=>{const b=el("button","sub",`<span class="si">${ico}</span><span>${label}</span>`);
@@ -508,6 +512,10 @@ function handleSub(c,label,mode){
  if(mode==="sampler"){selectInstrument("sampler","sampler");return}
  if(mode==="recorder"){playMode="recorder";screen="play";render();return}
  if(mode==="drummer"){selectInstrument("drums","drummer");return}
+ if(mode==="sheet"){screen="sheet";render();return}
+ if(mode==="arrange"){showArranger();return}
+ if(mode==="ai"){showAiSongs();return}
+ if(mode==="notesampler"){showNoteSampler();return}
  if(mode.startsWith("fret-")){fretKind=mode.slice(5);selectInstrument(c.id,"fret");
   const smp={electric:"Sampled Electric Guitar",acoustic:"Sampled Acoustic Guitar",bass:"Sampled Electric Bass",violin:"Sampled Violin"}[fretKind];
   const p=SAMPLED.find(x=>x.name===smp);if(p)assignPreset({name:p.name,cat:"🎙️ Sampled Instruments",ico:"🎸",inst:p.inst,sampled:p.id},false);
@@ -601,7 +609,7 @@ async function playSampledDrum(kit,name,t,vol,dest){
   const g=actx.createGain();g.gain.value=vol;src.connect(g);g.connect(dest||master);src.start(Math.max(t,actx.currentTime));return true}catch(e){return false}}
 
 
-const PHOTOS={piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
+const PHOTOS={sheetmusic:"img/card-keys.jpg",aicreator:"img/synth.jpg",piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
 const PHOTO_POS={world:"38% 50%",recorder:"94% 50%",choir:"94% 50%"};
 function cardArt(id){if(PHOTOS[id])return `<img src="${PHOTOS[id]}" alt="" style="width:100%;max-width:340px;aspect-ratio:1.5;object-fit:cover;object-position:${PHOTO_POS[id]||"50% 50%"};border-radius:6px;mix-blend-mode:screen">`;return ART[id]||ART.library}
 let combo=0,comboTimer=null;
