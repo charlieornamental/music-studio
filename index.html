@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v89</title>
+<title>Music Studio v90</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1210,6 +1210,18 @@ function gmPreset(program){
  const smp=SAMPLED.find(v=>v.id==="fluid-"+id);
  if(smp)return{name:smp.name,cat:"🎙️ Real Instruments",ico:"🎙️",inst:smp.inst,sampled:smp.id};
  return realPreset("piano")}
+
+function guessProgramFromName(name){
+ const n=(name||"").toLowerCase();if(!n)return null;
+ const rules=[[/drum|percussion|beat|kit/,-1],[/sax/,65],[/trumpet/,56],[/trombone/,57],[/french horn|\bhorn/,60],
+  [/tuba/,58],[/brass/,61],[/clarinet/,71],[/oboe/,68],[/bassoon/,70],[/flute|piccolo/,73],
+  [/violin|fiddle/,40],[/viola/,41],[/cello/,42],[/contrabass|double bass/,43],[/string/,48],
+  [/choir|voice|vocal/,52],[/organ/,16],[/harp/,46],[/banjo/,105],[/harmonica/,22],[/accordion/,21],
+  [/marimba/,12],[/xylophone/,13],[/timpani/,47],[/synth|pad|lead/,4],
+  [/bass/,33],[/distort|overdrive|metal guitar|electric guitar/,29],[/guitar/,25],
+  [/piano|keys|keyboard|grand/,0]];
+ for(const[re,prog]of rules)if(re.test(n))return prog;
+ return null}
 function gmDrum(m){if(m===35||m===36)return"Kick";if(m===38||m===40||m===37)return"Snare";
  if(m===39)return"Clap";if(m===42||m===44||m===46)return"Hat";
  if([41,43,45,47,48,50].includes(m))return"Tom";
@@ -1223,12 +1235,11 @@ function parseMidiData(buf){
  if(d.length<14||str(4)!=="MThd")throw new Error("not-midi");
  const hlen=u32();const format=u16(),ntracks=u16(),division=u16();pos=8+hlen;
  const ppq=division&0x8000?480:division; // SMPTE files: treat ticks at 480/quarter
- let bpm=null,maxTick=0;const groups=new Map();
+ let bpm=null,maxTick=0;const groups=new Map();const programs={};
  for(let ti=0;ti<ntracks&&pos+8<=d.length;ti++){
   if(str(4)!=="MTrk"){break}
   const tlen=u32(),tend=Math.min(d.length,pos+tlen);
   let tick=0,running=0,trackName="";
-  const programs={};
   const vlq=()=>{let v=0;while(pos<tend){const b=d[pos++];v=(v<<7)|(b&0x7f);if(!(b&0x80))break}return v};
   while(pos<tend){
    tick+=vlq();if(pos>=tend)break;
@@ -1245,13 +1256,14 @@ function parseMidiData(buf){
     if(hi===0xc0)programs[ch]=a;
     else if(hi===0x90&&b>0){
      const key=ti+":"+ch;
-     if(!groups.has(key))groups.set(key,{channel:ch,program:programs[ch]==null?0:programs[ch],name:"",events:[]});
+     if(!groups.has(key))groups.set(key,{channel:ch,program:programs[ch]==null?null:programs[ch],name:"",events:[]});
      const g=groups.get(key);
      if(programs[ch]!=null)g.program=programs[ch];
      g.events.push({tick,midi:a});
      if(tick>maxTick)maxTick=tick}}}
   pos=tend;
   groups.forEach(g=>{if(g.name===""&&trackName&&+[...groups.keys()].find(k=>groups.get(k)===g).split(":")[0]===ti)g.name=trackName})}
+ groups.forEach(g=>{if(g.program==null&&programs[g.channel]!=null)g.program=programs[g.channel]});
  const tracks=[...groups.values()].filter(g=>g.events.length).map(g=>({
   channel:g.channel,program:g.program,name:(g.name||"").trim(),
   events:g.events.map(e=>({step:Math.round(e.tick/ppq*4),midi:e.midi}))}));
@@ -1265,12 +1277,12 @@ function openMidiFile(file){
    const data=parseMidiData(buf);
    if(!data.tracks.length){toast("That MIDI file has no notes in it.");return}
    snapshot();
-   const bars=Math.min(200,data.bars),maxStep=bars*16;
+   const bars=Math.min(200,Math.max(state.bars,data.bars)),maxStep=bars*16;
    state.bars=bars;
-   if(data.bpm)state.bpm=Math.max(40,Math.min(220,data.bpm));
-   state.tracks=data.tracks.map(g=>{
-    const isDrums=g.channel===9;
-    const preset=isDrums?realPreset("drums"):gmPreset(g.program);
+   const newTracks=data.tracks.map(g=>{
+    const guessed=g.program==null?guessProgramFromName(g.name):null;
+    const isDrums=g.channel===9||guessed===-1;
+    const preset=isDrums?realPreset("drums"):gmPreset(g.program==null?guessed:g.program);
     const tr=mkTrack(isDrums?"drums":preset.inst||"piano");
     tr.preset=preset;
     tr.name=g.name||preset.name.replace("Sampled ","");
@@ -1278,9 +1290,11 @@ function openMidiFile(file){
      if(isDrums){const dn=gmDrum(e.midi);const a=tr.drums[e.step]=tr.drums[e.step]||[];if(!a.includes(dn))a.push(dn)}
      else{const a=tr.notes[e.step]=tr.notes[e.step]||[];if(!a.includes(e.midi))a.push(e.midi)}});
     return tr});
-   state.sel=0;curBar=0;screen="tracks";save();render();
+   const firstNew=state.tracks.length;
+   state.tracks=state.tracks.concat(newTracks);
+   state.sel=firstNew;curBar=0;screen="tracks";save();render();
    const notes=data.tracks.reduce((n,t)=>n+t.events.length,0);
-   toast("🎹 Opened "+f.name+" — "+state.tracks.length+" tracks, "+notes+" notes, "+bars+" bars at "+state.bpm+" BPM."+(data.bars>200?" Song cut at 200 bars.":"")+" Undo (↩) brings your old song back.");
+   toast("🎹 Opened "+f.name+" — added "+newTracks.length+" instrument tracks ("+notes+" notes) to your song. Your other instruments are still there, scroll ↕. Undo (↩) removes the added tracks.");
   }catch(e){
    if(/\.band$/i.test(f.name))toast("That's a GarageBand project (.band), not a MIDI file. Export/share it as .mid first, then open that here.");
    else if(/\.(m4a|mp3|wav|aiff?|caf)$/i.test(f.name))toast("That's an audio file — use External › Import Audio for that one. Open MIDI is for .mid files.");
