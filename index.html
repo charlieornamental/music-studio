@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v37</title>
+<title>Music Studio v38</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -487,7 +487,7 @@ function renderBrowser(){const w=el("div","browser");
  const top=el("div","browTop");const back=el("button","back","‹ Back");back.onclick=()=>{screen="tracks";render()};
  top.appendChild(back);top.appendChild(segBar());w.appendChild(top);
  const cards=el("div","cards");
- const ORDER=["piano","drums","amp","recorder","strings","bass","guitar","world","drummer","sheetmusic","aicreator","external","library","synth","sax","brass","sampler","choir"];
+ const ORDER=["piano","sheetmusic","aicreator","drums","amp","recorder","strings","bass","guitar","world","drummer","external","library","synth","sax","brass","sampler","choir"];
  const ordered=ORDER.map(id=>cardOf(id)).filter(Boolean);
  ordered.forEach((c,i)=>{const card=el("div","card");
   const main=el("div","cardMain",`<div class="cardArt">${cardArt(c.id)}</div><div><h1>${c.title}</h1><p>${c.desc}</p></div>`);
