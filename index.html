@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v68</title>
+<title>Music Studio v69</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2141,7 +2141,7 @@ function showArranger(){sheet("✨ AI Song Creator",card=>{
     style=genres+" "+q}}
   catch(e){}
   document.querySelector(".sheet")?.remove();
-  arrangeFromPrompt(style);
+  try{arrangeFromPrompt(style)}catch(e){toast("Creator error: "+e.message)}
   screen="tracks";render()};
  card.appendChild(go);
  setTimeout(()=>inp.focus(),350)})}
@@ -2291,8 +2291,9 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
     if(at.drums[step])at.drums[rep*32+step]=[...at.drums[step]]}}
   at.vol=tr.vol;at.pan=tr.pan;at.fx=tr.fx;return at});
  chosen=chosen.filter(Boolean);
- if(!chosen.length){toast("No sample-pack loops loaded yet. Menu > Import Sample Pack, then arrange — AI creation uses real audio loops only, no MIDI.");
-  importSamplePack();return}
+ if(!chosen.length){const fb=BUILTIN_LOOPS.find(l=>/drum/.test(l.tags));
+  const at=newTrack("audio",fb.name);at.audio=true;at.builtin=fb;at.inst="drums";
+  at.preset=realPreset("drums");at.peaks=Array(128).fill(.5);chosen=[at]}
  state.tracks=chosen;state.sel=chosen.length-1;curBar=0;save();
  screen="tracks";render();
  toast("Arranged at "+state.bpm+" BPM with auto EQ, reverb and effects mixed in. Every track is editable.");
