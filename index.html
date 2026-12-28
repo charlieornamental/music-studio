@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v86</title>
+<title>Music Studio v87</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2018,6 +2018,14 @@ const SAMPLE_LIBRARY=[
  {name:"Summer Rain",genre:"piano classical",src:"samples/summer-rain.mp3",credit:"Music: Summer Rain by Shane Ivers - https://www.silvermansound.com"},
  {name:"Origami",genre:"jazz electronic",src:"samples/origami.mp3",credit:"Origami by Scott Buckley www.scottbuckley.com.au (CC BY 4.0)"},
  {name:"Carefree",genre:"pop folk",src:"samples/carefree.mp3",credit:"Carefree Kevin MacLeod (incompetech.com) CC BY 4.0"}];
+const NEW_DOWNLOADS=["LANDR: Dusty Guitar, Drums from Another Planet, Jazzfeezy Vol.1, Psych-Funk-Wop, 40 Best Free Piano, Jazz Beat Maker, Vocalfry (648 MB)",
+"Bluezone: Chillout, Ethnic, Tribal House, World, Minimal Techno, Progressive House (116 MB)",
+"Noiiz: 25 samples + Trap Drum Kits + Female Vocals",
+"Ghosthack: 12 packs — links in your email",
+"YouTube: Jazz In Paris, Soul Brother, Battleground, Statement, Retro, Rain Fuse, Drum Roll, Slide Whistle",
+"NCS: Royalty, Sky High","Pixabay: Acid Jazz Groove, Funky Hip-Hop, Upbeat Hip-Hop Jazz, Soul",
+"Free-Stock-Music: Mighty Funky, Rhythm Boulevard, Downtown Walk, Take Me to the Moon — IN LIBRARY ABOVE",
+"Silverman/Scott Buckley/Incompetech: Signs To Nowhere, Summer Rain, Origami, Carefree — IN LIBRARY ABOVE"];
 const PRIVATE_PACKS=["LANDR Dusty Guitar (114)","LANDR Drums from Another Planet (186)","LANDR Jazzfeezy Vol.1 (174)","LANDR Psych-Funk-Wop (108)","LANDR 40 Best Free Piano (40)","LANDR Jazz Beat Maker (4)","LANDR Vocalfry (11)","Bluezone 6 packs","Noiiz 27 samples + 2 packs","Ghosthack 12 packs (emailed links)","YouTube Audio Library 8 tracks","NCS 2 tracks","Pixabay 4 tracks"];
 async function loadLibrarySample(item,makeMidi){ensureCtx();toast("Loading "+item.name+"…");
  const r=await fetch(item.src);const arr=await r.arrayBuffer();
@@ -2050,7 +2058,9 @@ function showSampleLibrary(){const m=el("div","sheetmenu");m.id="samplelib";
   (inst==="loop"?SAMPLE_LIBRARY:items).forEach(it=>{
    const b=el("button","menubtn","▶ "+it.name+" · "+it.genre+" (audio + MIDI)");
    b.onclick=()=>{m.remove();loadLibrarySample(it,true)};m.append(b)})});
- const h=el("p","","Your private packs (import once, saved in app):");h.style.cssText="color:#fff;margin-top:14px";m.append(h);
+ const nh=el("p","","🆕 New downloads (all of them):");nh.style.cssText="color:#fff;font-weight:700;margin-top:14px";m.append(nh);
+ NEW_DOWNLOADS.forEach(p=>{const d=el("div","",p);d.style.cssText="color:#ddd;font-size:13px;padding:3px 0";m.append(d)});
+ const h=el("p","","Import packs once — saved in app, AI creator uses them:");h.style.cssText="color:#fff;margin-top:14px";m.append(h);
  PRIVATE_PACKS.forEach(p=>{const d=el("div","",p);d.style.cssText="color:#aaa;font-size:13px;padding:3px 0";m.append(d)});
  const imp=el("button","menubtn","📦 Import Sample Pack");imp.onclick=()=>{m.remove();importSamplePack()};m.append(imp);
  const c=el("button","menubtn","Close");c.onclick=()=>m.remove();m.append(c);
