@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v70</title>
+<title>Music Studio v71</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -299,6 +299,8 @@ const REAL_DEFAULT={piano:"salamander",synth:"harmonium",organ:"organ",bass:"bas
 function realPreset(inst){if(inst==="drums"||inst==="drummer")return{name:"Sampled Kit: acoustic-kit",cat:"🥁 Sampled Drum Kits",ico:"🥁",inst:"drums",kit:"acoustic-kit"};
  const id=REAL_DEFAULT[inst]||"salamander";const smp=SAMPLED.find(x=>x.id===id);
  return{name:smp?smp.name:"Sampled Grand Piano",cat:"🎙️ Real Instruments",ico:"🎙️",inst,sampled:id}}
+function newTrack(inst,name){const tr=mkTrack(inst==="audio"?"piano":inst);
+ if(name)tr.name=name;return tr}
 function mkTrack(inst){const c=cardOf(inst)||CARDS[0];const p=realPreset(inst);
  return{id:uid++,inst,name:p.name.replace("Sampled ",""),vol:.85,mute:false,solo:false,notes:{},drums:{},preset:p}}
 let state={bpm:122,bars:8,metro:true,countIn:true,quant:16,tracks:[],sel:1};
