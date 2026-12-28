@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v56</title>
+<title>Music Studio v57</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1165,6 +1165,37 @@ function showAddTrack(){sheet("Add instrument track",card=>{
   b.onclick=()=>{snapshot();state.tracks.push(mkTrack(inst));state.sel=state.tracks.length-1;save();
    document.querySelector(".sheet").remove();screen="play";
    selectInstrument(inst)};card.appendChild(b)})})}
+function showSongSections(){sheet("Song Sections",card=>{
+ const sec=el("div");sec.style.cssText="background:#2c2c32;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center";
+ sec.innerHTML="<b style='font-size:20px'>Section A</b><span style='color:#9a9aa2'>"+state.bars+" bars ›</span>";
+ sec.onclick=()=>{document.querySelector(".sheet").remove();showSectionLength()};
+ card.appendChild(sec);
+ const dup=el("button","bigBtn","Duplicate Section");dup.onclick=()=>{snapshot();
+  state.tracks.forEach(tr=>{const n={...tr.notes},d={...tr.drums},off=state.bars*16;
+   Object.entries(n).forEach(([k,v])=>tr.notes[+k+off]=[...v]);
+   Object.entries(d).forEach(([k,v])=>tr.drums[+k+off]=[...v])});
+  state.bars=Math.min(200,state.bars*2);save();render();toast("Section duplicated — "+state.bars+" bars")};
+ const add=el("button","bigBtn","Add Section");add.onclick=()=>{snapshot();
+  state.bars=Math.min(200,state.bars+8);save();render();toast(state.bars+" bars")};
+ card.append(dup,add)})}
+function showSectionLength(){sheet("Section Length",card=>{
+ let auto=false;
+ const autoRow=el("div");autoRow.style.cssText="display:flex;justify-content:space-between;align-items:center;background:#2c2c32;border-radius:14px;padding:16px";
+ autoRow.innerHTML="<b>Automatic</b>";
+ const tog=el("button","stripBtn","Off");tog.onclick=()=>{auto=!auto;tog.textContent=auto?"On":"Off";
+  if(auto){let max=0;state.tracks.forEach(tr=>Object.keys(tr.notes).concat(Object.keys(tr.drums)).forEach(k=>max=Math.max(max,+k)));
+   state.bars=Math.max(1,Math.ceil((max+1)/16));save();render();toast("Automatic: "+state.bars+" bars")}};
+ autoRow.appendChild(tog);card.appendChild(autoRow);
+ const man=el("div");man.style.cssText="background:#2c2c32;border-radius:14px;padding:16px;margin-top:12px;text-align:center";
+ man.innerHTML="<b>Manual</b><div style='font-size:52px;font-weight:800;margin:10px'>"+state.bars+"</div>";
+ const row=el("div");row.style.cssText="display:flex;gap:10px;justify-content:center";
+ [-8,-1,1,8].forEach(d=>{const b=el("button","stripBtn",(d>0?"+":"")+d);
+  b.onclick=()=>{state.bars=Math.max(1,Math.min(200,state.bars+d));save();
+   document.querySelector(".sheet").remove();showSectionLength();render()};
+  row.appendChild(b)});
+ man.appendChild(row);card.appendChild(man);
+ const note=el("p",null,"Tap the arrows to change the length incrementally. Tap Automatic to fit the length to your recording. Up to 200 bars.");
+ note.style.color="#c9c9d1";card.appendChild(note)})}
 function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stage);
  const ab=el("div","actionBar");
  [["Cut",()=>{clipboard=JSON.stringify({notes:selTrack().notes,drums:selTrack().drums});snapshot();selTrack().notes={};selTrack().drums={};save();render()}],
@@ -1175,8 +1206,20 @@ function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stag
   ["Rename",()=>{const n=prompt("Track name",selTrack().name);if(n){selTrack().name=n;save();render()}}],
   ["Loop",()=>{snapshot();const tr=selTrack();for(let s=0;s<totalSteps();s++){const src=s%16;
     if(tr.notes[src])tr.notes[s]=[...tr.notes[src]];if(tr.drums[src])tr.drums[s]=[...tr.drums[src]]}save();render();toast("Looped first bar across the song.")}],
-  ["Split",()=>{snapshot();const tr=selTrack(),half=totalSteps()/2;
-    Object.keys(tr.notes).forEach(s=>{if(+s>=half)delete tr.notes[s]});Object.keys(tr.drums).forEach(s=>{if(+s>=half)delete tr.drums[s]});save();render()}],
+  ["Split",()=>{snapshot();const tr=selTrack();
+    const at=curStep>0?curStep:totalSteps()/2;
+    const nt=JSON.parse(JSON.stringify(tr));nt.id=uid++;nt.name=tr.name+" (2)";
+    Object.keys(tr.notes).forEach(s=>{if(+s>=at)delete tr.notes[s]});
+    Object.keys(tr.drums).forEach(s=>{if(+s>=at)delete tr.drums[s]});
+    Object.keys(nt.notes).forEach(s=>{if(+s<at)delete nt.notes[s]});
+    Object.keys(nt.drums).forEach(s=>{if(+s<at)delete nt.drums[s]});
+    state.tracks.splice(state.sel+1,0,nt);save();render();
+    toast("✂ Split at playhead")}],
+  ["Select All",()=>{toast(state.tracks.length+" tracks selected")}],
+  ["Trim",()=>{snapshot();const tr=selTrack();
+    Object.keys(tr.notes).forEach(k=>{if(+k>=16)delete tr.notes[k]});
+    Object.keys(tr.drums).forEach(k=>{if(+k>=16)delete tr.drums[k]});save();render();toast("Trimmed to first bar")}],
+  ["Sections",showSongSections],
   ["Settings",showTrackSettings]].forEach(([label,fn])=>{
    const b=el("button",label==="Delete"?"danger":"",label);b.onclick=fn;ab.appendChild(b)});
  stage.appendChild(ab);
