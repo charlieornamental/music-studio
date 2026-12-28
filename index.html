@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v85</title>
+<title>Music Studio v86</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -100,7 +100,7 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer;tou
 .barTabs button.on{background:#636368}
 /* ---------- tracks screen (video) ---------- */
 .tracksStage{flex:1;display:flex;flex-direction:column;min-height:0;background:#151518;overflow:auto;-webkit-overflow-scrolling:touch}
-.trow{display:grid;grid-template-columns:86px 1fr;border-bottom:1px solid #26262d;min-height:64px;flex:1;max-height:118px}
+.trow{display:grid;grid-template-columns:44px 1fr;border-bottom:1px solid #26262d;min-height:34px;flex:1;max-height:52px}
 .thead{background:#24242a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-right:1px solid #000;padding:4px}
 .thead .ti{font-size:24px}
 .thead .ms{display:flex;gap:4px}
@@ -1303,7 +1303,8 @@ function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stag
    const b=el("button",label==="Delete"?"danger":"",label);b.onclick=fn;ab.appendChild(b)});
  stage.appendChild(ab);
  state.tracks.forEach((tr,i)=>{const row=el("div","trow");
-  const head=el("div","thead",`<div class="ti">${(cardOf(tr.inst)||{}).ico||"🎵"}</div><div style="font-size:10.5px;font-weight:700;color:#c9c9d1;text-align:center;line-height:1.15;max-width:74px;overflow:hidden">${tr.name}</div>`);
+  const SYM={drums:"🥁",piano:"🎹",bass:"🎸",amp:"🔊",guitar:"🪕",sax:"🎷",brass:"🎺",strings:"🎻",choir:"🎤",audio:"🔵",world:"🌍",synth:"🎹",sampler:"🎛️",recorder:"🎤",organ:"⛪"};
+  const head=el("div","thead",`<div class="ti" title="${tr.name}">${SYM[tr.inst]||"🎵"}</div>`);
   const ms=el("div","ms");
   const m=el("button",tr.mute?"on":"","M");m.onclick=e=>{e.stopPropagation();tr.mute=!tr.mute;save();render()};
   const s=el("button",tr.solo?"on":"","S");s.onclick=e=>{e.stopPropagation();tr.solo=!tr.solo;save();render()};
