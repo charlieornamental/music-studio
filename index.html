@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v55</title>
+<title>Music Studio v56</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1533,7 +1533,7 @@ function renderFret(stage){const def=FRET_DEF[fretKind]||FRET_DEF.electric;
 
 /* ===== sampler: record/upload, 16 chop pads ===== */
 let sampleBuf=null,sampleName="",sampleMode="chop";
-let mpcBank=0,mpcSeq=[];
+let mpcBank=0,mpcSeq=[],mpcRec=false,mpcStart=0,mpcTimer=null;
 function renderSampler(stage){const wrap=el("div");wrap.style.cssText="flex:1;display:flex;background:#111;min-height:0";
  stage.appendChild(wrap);
  const mpc=el("div");mpc.style.cssText="flex:1;margin:8px;background:linear-gradient(160deg,#e8e2d4,#cfc7b4);border-radius:18px;padding:14px;display:flex;gap:14px;box-shadow:inset 0 2px 0 #fff,0 10px 30px rgba(0,0,0,.6);color:#222";
@@ -1561,8 +1561,8 @@ function renderSampler(stage){const wrap=el("div");wrap.style.cssText="flex:1;di
   b.style.cssText="background:linear-gradient(180deg,#f4efe2,#d8d0bc);border:1px solid #999;border-radius:6px;padding:9px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #999";
   b.onclick=fn;btns.appendChild(b)});
  const transport=el("div");transport.style.cssText="display:flex;gap:7px;margin-top:auto";left.appendChild(transport);
- [["● REC","#c0271d",()=>{recArm=!recArm;render()}],["▶ PLAY","#2e7d32",()=>play()],
-  ["■ STOP","#444",()=>stop()],["⌫ CLEAR","#666",()=>{mpcSeq=[];toast("MPC sequence cleared")}]]
+ [["● REC","#c0271d",()=>{mpcRec=!mpcRec;if(mpcRec){mpcStart=actx?actx.currentTime:0;toast("MPC recording — tap pads, they quantize into the loop")}else toast("MPC sequence saved: "+mpcSeq.length+" hits");render()}],["▶ PLAY","#2e7d32",()=>{playMpcSeq();play()}],
+  ["■ STOP","#444",()=>{clearInterval(mpcTimer);stop()}],["⌫ CLEAR","#666",()=>{mpcSeq=[];toast("MPC sequence cleared")}]]
  .forEach(([label,color,fn])=>{const b=el("button",null,label);
   b.style.cssText="flex:1;background:"+color+";color:#fff;border:none;border-radius:6px;padding:12px 4px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.4)";
   b.onclick=fn;transport.appendChild(b)});
@@ -1583,8 +1583,15 @@ function renderSampler(stage){const wrap=el("div");wrap.style.cssText="flex:1;di
    pad.style.background="linear-gradient(160deg,#ffd60a,#ff9f0a)";
    pad.style.transform="translateY(3px)";pad.style.boxShadow="0 2px 0 #6d675c";
    playSlice(i,velocity);
+   if(mpcRec){const stepDurS=60/state.bpm/4;
+    const step=Math.round((actx.currentTime-mpcStart)/stepDurS)%(state.bars*16);
+    mpcSeq.push({pad:i,step,velocity})}
    setTimeout(()=>{pad.style.background="linear-gradient(160deg,#b9b9bc,#8e8e92)";pad.style.transform="";pad.style.boxShadow="0 5px 0 #6d675c"},180)});
   grid.appendChild(pad)}}
+function playMpcSeq(){ensureCtx();clearInterval(mpcTimer);
+ const stepDurS=60/state.bpm/4;let step=0;
+ mpcTimer=setInterval(()=>{mpcSeq.filter(h=>h.step===step).forEach(h=>playSlice(h.pad,h.velocity));
+  step=(step+1)%(state.bars*16)},stepDurS*1000)}
 function playSlice(i,velocity){ensureCtx();const src=actx.createBufferSource();src.buffer=sampleBuf;
  const g=actx.createGain();g.gain.value=.95*(velocity||1);src.connect(g);g.connect(trackDest(selTrack()||mkTrack("sampler")));
  if(sampleMode==="chop"){const slice=sampleBuf.duration/16;src.start(actx.currentTime,i*slice,slice+.05)}
