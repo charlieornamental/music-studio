@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v69</title>
+<title>Music Studio v70</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1155,12 +1155,29 @@ const BUILTIN_LOOPS=[
  {name:"Soul Horns Loop",tags:"soul horns trumpet rnb",inst:"brass",notes:[63,67,70,67]},
  {name:"Reggae Guitar Loop",tags:"reggae dub guitar skank",inst:"amp",notes:[64,67,71,67]},
  {name:"Country Guitar Loop",tags:"country guitar",inst:"amp",notes:[57,61,64,61]}];
+function classifyLoop(name,tags){const t=(name+" "+tags).toLowerCase();
+ const inst=/sax/.test(t)?"sax":/drum|perc|kick|snare|hat|beat/.test(t)?"drums":
+  /bass/.test(t)?"bass":/guitar|amp/.test(t)?"guitar":/piano|keys|keyboard/.test(t)?"piano":
+  /horn|trumpet|brass/.test(t)?"horns":/string|violin|cello|orchestra/.test(t)?"strings":
+  /organ/.test(t)?"organ":/flute/.test(t)?"flute":/vocal|voice|choir/.test(t)?"choir":"loop";
+ const genre=/jazz|swing/.test(t)?"jazz":/metal|heavy/.test(t)?"metal":
+  /funk/.test(t)?"funk":/classical|orchestra/.test(t)?"classical":
+  /rock/.test(t)?"rock":/blues/.test(t)?"blues":/hip|rap|trap/.test(t)?"hiphop":
+  /latin|salsa|bossa/.test(t)?"latin":/soul|rnb|r&b/.test(t)?"soul":
+  /reggae|dub/.test(t)?"reggae":/country/.test(t)?"country":
+  /electronic|dance|house|techno|edm/.test(t)?"electronic":"pop";
+ return{inst,genre}}
 function packLoopFor(prompt,role){const p=(prompt||"").toLowerCase();
- const want=[role,...p.split(/[^a-z]+/)].filter(w=>w.length>2);
- let best=null,bestScore=0;
- packLoops.concat(BUILTIN_LOOPS).forEach(l=>{let score=0;want.forEach(w=>{if(l.tags.includes(w))score++});
+ const wantInst=role==="drum"?"drums":role;
+ const wantGenre=classifyLoop("",p).genre;
+ let best=null,bestScore=-1;
+ packLoops.concat(BUILTIN_LOOPS).forEach(l=>{
+  const c=l.inst&&l.genre?l:classifyLoop(l.name,l.tags||"");
+  if(c.inst!==wantInst)return;
+  let score=c.genre===wantGenre?10:0;
+  if(l.buf)score+=2;
   if(score>bestScore){bestScore=score;best=l}});
- return bestScore>0?best:null}
+ return best}
 function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*";
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;ensureCtx();
   try{const buf=await actx.decodeAudioData(await f.arrayBuffer());
