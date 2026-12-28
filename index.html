@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v74</title>
+<title>Music Studio v75</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2193,6 +2193,34 @@ async function renderLoopAudio(at){
  for(let i=0;i<128;i++){let mx=0;const a=Math.floor(i*ch.length/128),b=Math.floor((i+1)*ch.length/128);
   for(let j=a;j<b;j+=40)mx=Math.max(mx,Math.abs(ch[j]));peaks.push(Math.max(.06,mx))}
  at.peaks=peaks;at.notes={};at.drums={};return at}
+const RUDIMENTS={
+ singleStroke:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
+ doubleStroke:[1,1,0,0,1,1,0,0,1,1,0,0,1,1,0,0],
+ paradiddle:[1,0,1,1,0,1,0,0,1,0,1,1,0,1,0,0],
+ doubleParadiddle:[1,0,1,0,1,1,0,1,0,1,0,1,1,0,0,0],
+ tripleParadiddle:[1,0,1,0,1,0,1,1,0,1,0,1,0,1,0,0],
+ paradiddleDiddle:[1,0,1,1,0,0,1,0,1,1,0,0,1,0,1,1],
+ flam:[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0],
+ flamTap:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
+ flamAccent:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,0],
+ drag:[1,1,1,0,0,1,1,1,0,0,1,1,1,0,0,0],
+ ruff:[1,1,1,1,0,0,1,1,1,1,0,0,1,1,1,1],
+ ratamacue:[1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0],
+ triplet:[1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1],
+ tripletFill:[1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,1],
+ ghostNotes:[0,0,1,0,0,1,0,1,0,0,1,0,1,0,1,0],
+ buzzRoll:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+ fiveStroke:[1,1,1,1,1,0,0,0,1,1,1,1,1,0,0,0],
+ sevenStroke:[1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0],
+ nineStroke:[1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0],
+ swissTriplet:[1,1,0,1,1,1,0,1,1,0,1,1,1,0,1,1],
+ invertedParadiddle:[1,1,0,1,0,1,1,0,1,1,0,1,0,1,1,0],
+ pataflafla:[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1]};
+function rudimentFill(at,bar){const names=Object.keys(RUDIMENTS);
+ const pat=RUDIMENTS[names[Math.floor(Math.random()*names.length)]];
+ const drums=["Snare","Tom","Hat"];
+ pat.forEach((hit,i)=>{if(hit){const step=bar*16+i;
+  at.drums[step]=[...new Set([...(at.drums[step]||[]),drums[i%3]])]}})}
 const SCALES={
  major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],harmonicMinor:[0,2,3,5,7,8,11],
  melodicMinor:[0,2,3,5,7,9,11],majorPentatonic:[0,2,4,7,9],minorPentatonic:[0,3,5,7,10],
@@ -2362,6 +2390,7 @@ async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  for(const at of chosen)if(at.builtin){
   if(/solo/.test(p)&&at.inst!=="drums"&&at.inst!=="bass"){
    at.notes={};soloNotes(prompt,0).forEach(n=>{at.notes[n.step]=[n.midi]})}
+  if(at.inst==="drums")for(let bar=3;bar<state.bars;bar+=4)rudimentFill(at,bar);
   await renderLoopAudio(at)}
  if(!chosen.length){const fb=BUILTIN_LOOPS.find(l=>/drum/.test(l.tags));
   const at=newTrack("audio",fb.name);at.audio=true;at.builtin=fb;at.inst="drums";
