@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v4</title>
+<title>Music Studio v5</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,7 +21,7 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer;tou
 .browTop{display:flex;align-items:center;padding:12px 16px 4px;position:relative}
 .back{color:var(--blue);font-size:17px;font-weight:600}
 .seg{position:absolute;left:50%;transform:translateX(-50%);display:flex;background:#2c2c31;border-radius:9px;padding:2px}
-.seg button{padding:6px 18px;border-radius:7px;font-size:13px;font-weight:700;letter-spacing:.4px;color:#d8d8de}
+.seg button{padding:6px 14px;white-space:nowrap;border-radius:7px;font-size:13px;font-weight:700;letter-spacing:.4px;color:#d8d8de}
 .seg button.on{background:#636368;color:#fff}
 .cards{flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 9vw 6px;align-items:stretch;scrollbar-width:none}
 .cards::-webkit-scrollbar{display:none}
@@ -39,7 +39,9 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer;tou
 .dots{display:flex;justify-content:center;gap:7px;padding:10px 0 16px}
 .dots i{width:7px;height:7px;border-radius:50%;background:#4a4a52}
 .dots i.on{background:#fff}
-@media(max-width:640px){.card{flex-basis:86vw;padding:16px}.cardMain{flex-direction:column;gap:6px}.cardArt{flex:none}.cardArt svg{max-width:150px}}
+@media(max-width:640px){.seg{position:static;transform:none;margin:0 auto}.seg button{padding:6px 9px;font-size:11.5px}.back{font-size:15px}
+.tbar{overflow-x:auto;scrollbar-width:none}.tbar .tb{min-width:36px;padding:7px 6px;font-size:17px}.tbar .sp{flex:0 0 4px}
+.libHead h2{position:static;transform:none;font-size:15px}.card{flex-basis:86vw;padding:16px}.cardMain{flex-direction:column;gap:6px}.cardArt{flex:none}.cardArt svg{max-width:150px}}
 /* ---------- transport bar (video) ---------- */
 .tbar{display:flex;align-items:center;gap:4px;background:var(--bar);padding:6px 10px;border-bottom:1px solid #000;position:relative;z-index:30}
 .tbar .tb{font-size:19px;padding:7px 10px;border-radius:8px;color:#eee;min-width:42px}
@@ -255,7 +257,7 @@ function noise(ctx){if(ctx===actx&&noiseBuf)return noiseBuf;const b=ctx.createBu
 const freq=m=>440*Math.pow(2,(m-69)/12);
 function env(ctx,dest,t,a,peak,dec){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(peak,.0002),t+Math.max(a,.002));g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(a,.002)+dec);g.connect(dest);return g}
 function osc(ctx,type,f,t,dur,dest,det){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(det)o.detune.value=det;o.connect(dest);o.start(t);o.stop(t+dur+.15);return o}
-let sustainOn=false,labelMode="notes",markMode=false,marked=new Set(),perfRec=null,perfEvents=[];
+let sustainOn=false,labelMode="notes",markMode=false,marked=new Set(),perfRec=null,perfEvents=[],showShortcuts=false;
 function playNote(ctx,dest,inst,midi,t,vol,preset){
  const f=freq(midi),sus=sustainOn&&ctx===actx?1.9:1;
  if(preset&&inst!=="drums"){const p=presetParams(preset);let node=dest;
@@ -458,7 +460,16 @@ function noteOn(midi){ensureCtx();if(perfRec){const t=actx.currentTime-perfRec;i
  if(tr&&tr.preset&&tr.preset.sampled){playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr)).then(ok=>{if(!ok)playNote(actx,trackDest(tr),inst,midi,actx.currentTime,tr.vol,tr.preset)})}
  else playNote(actx,tr?trackDest(tr):master,inst,midi,actx.currentTime,tr?tr.vol:.85,tr?tr.preset:null);
  recordNote(midi)}
-function drumOn(d){ensureCtx();const tr=drumTrack();
+const DRUM_KEYS={y:["Crash","ride"],u:["Crash","ride"],r:["Hat","closed"],t:["Hat","closed"],e:["Hat","open"],w:["Hat","open"],c:["Hat","foot"],
+ g:["Tom","high"],h:["Tom","low"],j:["Tom","floor"],s:["Snare",""],a:["Snare",""],d:["Snare","cross"],f:["Snare","cross"],x:["Kick",""],z:["Kick",""]};
+function drumOn(d,variant){ensureCtx();const tr=drumTrack();
+ if(perfRec){const t=actx.currentTime-perfRec;if(t<300)perfEvents.push({drum:d,variant,t})}
+ if(variant){const tune={ride:.85,open:1,closed:1.1,foot:1.3,high:1.35,low:1,floor:.72,cross:1.6}[variant]||1;
+  const vol=variant==="foot"||variant==="cross"?.45:.95;
+  if(tr.preset&&tr.preset.kit)playSampledDrum(tr.preset.kit,d,actx.currentTime,vol,trackDest(tr));
+  else{const p=Object.assign({},tr.preset||{name:"kit",cat:"kit",inst:"drums"});p.custom=Object.assign({},presetParams(p),{tune:(presetParams(p).tune||1)*tune});
+   playDrum(actx,trackDest(tr),d,actx.currentTime,vol,p)}
+  recordDrum(d);return}
  if(tr.preset&&tr.preset.kit){playSampledDrum(tr.preset.kit,d,actx.currentTime,.95,trackDest(tr)).then(ok=>{if(!ok)playDrum(actx,trackDest(tr),d,actx.currentTime,.95,tr.preset)})}
  else playDrum(actx,trackDest(tr),d,actx.currentTime,.95,tr.preset);
  recordDrum(d)}
@@ -497,10 +508,12 @@ function togglePerfRec(){ensureCtx();
  if(perfEvents.length&&confirm("Play back your recorded performance? Cancel = record a new one.")){playPerf();return}
  perfEvents=[];perfRec=actx.currentTime;toast("Recording performance (up to 5 minutes). Play the keys, tap ⏹ Rec to stop.");render()}
 function playPerf(){if(!perfEvents.length){toast("Nothing recorded yet.");return}ensureCtx();
- perfEvents.forEach(ev=>setTimeout(()=>noteOn(ev.midi),ev.t*1000));toast("Playing your performance…")}
+ perfEvents.forEach(ev=>setTimeout(()=>ev.drum?drumOn(ev.drum,ev.variant):noteOn(ev.midi),ev.t*1000));toast("Playing your performance…")}
 document.addEventListener("keydown",e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  if(e.code==="Space"){e.preventDefault();if(marked.size)playMarkedNotes();else play();return}
- if(screen!=="play"||playMode!=="keys")return;const k=e.key.toLowerCase(),base=(octave+1)*12;let midi=null;
+ const k=e.key.toLowerCase();
+ if(screen==="play"&&playMode==="kit"&&DRUM_KEYS[k]){drumOn(DRUM_KEYS[k][0],DRUM_KEYS[k][1]);return}
+ if(screen!=="play"||playMode!=="keys")return;const base=(octave+1)*12;let midi=null;
  if(k in KEYMAP)midi=base+KEYMAP[k];else if(k in KEYMAP_LOW)midi=base-12+KEYMAP_LOW[k];
  if(midi!=null){noteOn(midi);const z=document.querySelector(`[data-midi="${midi}"]`);
   if(z){z.style.background="rgba(255,138,30,.45)";setTimeout(()=>z.style.background="",220)}}});
@@ -531,7 +544,7 @@ function renderKeys(stage){const tr=selTrack();stage.appendChild(instStrip(tr&&t
   if(markMode){marked.has(lastMidi)?marked.delete(lastMidi):marked.add(lastMidi);
    try{history.replaceState(null,"","#marked="+[...marked].join(","))}catch(err){}
    render();return}
-  k.style.background="rgba(255,138,30,.45)";noteOn(lastMidi);popLabel(x,y,k.dataset.name)};
+  k.style.background="rgba(255,138,30,.65)";k.style.outline="3px solid #ff8a1e";setTimeout(()=>k.style.outline="",260);noteOn(lastMidi);popLabel(x,y,k.dataset.name)};
  photo.addEventListener("pointerdown",e=>{e.preventDefault();photo.setPointerCapture(e.pointerId);gliss=true;const k=hitKey(e.clientX,e.clientY);if(k)press(k,e.clientX,e.clientY)});
  photo.addEventListener("pointermove",e=>{if(!gliss)return;const k=hitKey(e.clientX,e.clientY);
   if(k&&+k.dataset.midi!==lastMidi){photo.querySelectorAll("[data-midi]").forEach(x=>x.style.background="");press(k,e.clientX,e.clientY)}});
@@ -546,13 +559,26 @@ function renderKit(stage){const wrap=el("div");wrap.style.cssText="flex:1;displa
  const pieces=[["Crash",29,11,24,20],["Crash",79,18,27,24],["Hat",17,42,21,22],["Tom",40,33,17,24],["Tom",59,31,18,25],
   ["Snare",35,62,21,30],["Kick",50,64,15,26],["Tom",68,60,22,32]];
  pieces.forEach(([name,x,y,w,h])=>{const d=el("div");d.title=name;
-  d.style.cssText=`position:absolute;left:${x-w/2}%;top:${y-h/2}%;width:${w}%;height:${h}%;border-radius:50%;cursor:pointer`;
+  d.style.cssText=`position:absolute;left:${x-w/2}%;top:${y-h/2}%;width:${w}%;height:${h}%;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.22)`;
   const lab=el("div","drumLabel",name);lab.style.left=x+"%";lab.style.top=(y+h/2-1)+"%";lab.style.zIndex=3;
-  d.addEventListener("pointerdown",e=>{e.preventDefault();d.style.background="radial-gradient(circle,rgba(255,214,10,.55),rgba(255,214,10,0) 70%)";
-   drumOn(name);popLabel(e.clientX,e.clientY,name);setTimeout(()=>d.style.background="",200)});
+  d.addEventListener("pointerdown",e=>{e.preventDefault();d.style.background="radial-gradient(circle,rgba(255,214,10,.8),rgba(255,214,10,.15) 70%)";d.style.borderColor="#ffd60a";
+   drumOn(name);popLabel(e.clientX,e.clientY,name);setTimeout(()=>{d.style.background="";d.style.borderColor="rgba(255,255,255,.22)"},260)});
   photo.append(d,lab)});
- const seq=el("button","stripBtn","Beat Sequencer");seq.style.cssText="position:absolute;right:12px;bottom:12px;z-index:5";
- seq.onclick=()=>{playMode="sequencer";render()};wrap.appendChild(seq)}
+ const bar2=el("div");bar2.style.cssText="position:absolute;right:10px;bottom:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
+ const kitBtn=el("button","stripBtn","🥁 Drum Kit: "+(drumTrack().preset&&drumTrack().preset.kit?drumTrack().preset.kit:"Synth"));
+ kitBtn.onclick=()=>{const kits=[null].concat(DRUM_KITS.map(k=>k.id));const cur=drumTrack().preset&&drumTrack().preset.kit;
+  const next=kits[(kits.indexOf(cur)+1)%kits.length];snapshot();
+  if(next)assignPreset({name:"Sampled Kit: "+next,cat:"🎙️ Sampled Instruments",ico:"🥁",inst:"drums",kit:next},false);
+  else{drumTrack().preset=null;drumTrack().name="Four On The Floor";save()}
+  toast("Drum kit: "+(next||"Synth"));drumOn("Kick");render()};
+ const scBtn=el("button","stripBtn"+(showShortcuts?" on":""),"Show Shortcuts");
+ scBtn.onclick=()=>{showShortcuts=!showShortcuts;render()};
+ const recBtn2=el("button","stripBtn"+(perfRec?" on":""),perfRec?"⏹ Rec":"⏺ Perf");recBtn2.onclick=togglePerfRec;
+ const seq=el("button","stripBtn","Beat Sequencer");seq.onclick=()=>{playMode="sequencer";render()};
+ bar2.append(kitBtn,scBtn,recBtn2,seq);wrap.appendChild(bar2);
+ if(showShortcuts){const help=el("div",null,"Crash Y/U · Hat closed R/T · Hat open E/W · Foot hat C · Toms G/H/J · Snare S/A · Cross stick D/F · Kick X/Z");
+  help.style.cssText="position:absolute;left:10px;bottom:10px;z-index:5;background:rgba(20,20,24,.88);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700";
+  wrap.appendChild(help)}}
 
 const CHORDS=[["Am",[57,60,64]],["F",[53,57,60]],["C",[48,52,55]],["G",[55,59,62]],["Dm",[50,53,57]],["Em",[52,55,59]],["E",[52,56,59]],["D",[50,54,57]]];
 function renderSmart(stage){const tr=selTrack();stage.appendChild(instStrip(true));
