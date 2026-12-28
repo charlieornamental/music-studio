@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v52</title>
+<title>Music Studio v53</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -331,7 +331,6 @@ const LIB_DEF=[
 ["Organ","🎹","organ",["Classic Rock Organ","Church Organ","Jazz Organ","Gospel Organ","Far Organ","Pipe Organ","Wheezy Organ","Soul Organ"]],
 ["Alchemy Synth","✨","synth",["Aurora Pad","Neon Lead","Crystal Arp","Solar Wind","Midnight Synth","Prism Keys","Nebula Pad","Laser Lead"]],
 ["Synth Classics","🎛️","synth",["Analog Brass","Retro Lead","Fat Saw","Square Wave","Pulse Bass Synth","Vintage Strings","Mono Lead","Sweep Pad"]],
-["Synth Bass","🎸","bass",["Deep Sub","Acid Bass","Reese Bass","Wobble Bass","Analog Bass","FM Bass","Growl Bass","Round Bass"]],
 ["Bass","🎸","bass",["P-Bass","Picked Bass","Muted Bass","Liverpool Bass","Roots Rock Bass","Upright Bass","Fretless Bass","Slap Bass"]],
 ["Guitars","🪕","guitar",["Acoustic Guitar","Fingerpicked","Strummed Steel","Nylon Guitar","Twelve String","Muted Guitar","Jazz Guitar","Country Pickin"]],
 ["Amp","🔊","amp",["Clean Amp","Crunch Amp","Lead Amp","Metal Amp","Blues Amp","British Amp","American Amp","Fuzz Amp"]],
@@ -569,7 +568,7 @@ const FLUID=[["bright_acoustic_piano","Bright Acoustic Piano","piano"],["electri
 ["electric_guitar_clean","Clean Electric Guitar","amp"],["electric_guitar_muted","Muted Guitar","amp"],["overdriven_guitar","Overdriven Guitar","amp"],
 ["distortion_guitar","Distortion Guitar","amp"],["guitar_harmonics","Guitar Harmonics","amp"],["acoustic_bass","Acoustic Bass","bass"],
 ["electric_bass_finger","Finger Bass","bass"],["electric_bass_pick","Pick Bass","bass"],["fretless_bass","Fretless Bass","bass"],
-["slap_bass_1","Slap Bass","bass"],["synth_bass_1","Synth Bass (sampled)","bass"],["violin","Violin (Fluid)","strings"],
+["slap_bass_1","Slap Bass","bass"],["synth_bass_1","Sampled Bass","bass"],["violin","Violin (Fluid)","strings"],
 ["viola","Viola","strings"],["cello","Cello (Fluid)","strings"],["contrabass","Contrabass (Fluid)","bass"],
 ["tremolo_strings","Tremolo Strings","strings"],["pizzicato_strings","Pizzicato Strings","strings"],["orchestral_harp","Orchestral Harp","strings"],
 ["timpani","Timpani","world"],["string_ensemble_1","String Ensemble","strings"],["choir_aahs","Choir Aahs","choir"],
@@ -2083,13 +2082,18 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    const pr=allPresets().find(x=>x.name===(typed.sax?"Sampled Saxophone":typed.horns?"Sampled Trumpet":typed.choir?"Choir Aahs (Fluid)":"Sampled Flute"));
    if(pr)lead.preset=pr;chosen.push(lead)}
   if(!chosen.length)chosen=[lead]}
+ let usedLoops=0;
  chosen=chosen.map(tr=>{const role=tr.inst==="drums"?"drum":tr.inst==="bass"?"bass":
    tr.inst==="sax"?"sax":tr.inst==="amp"?"guitar":tr.inst==="piano"?"piano":"loop";
   const loop=packLoopFor(prompt,role);
-  if(!loop)return tr;
+  if(!loop)return null;
+  usedLoops++;
   const at=newTrack("audio",loop.name);at.audio=true;at.audioDur=loop.buf.duration;
   at.peaks=tr.peaks||Array(128).fill(.5);audioBuffers[at.id]=loop.buf;
   at.vol=tr.vol;at.pan=tr.pan;at.fx=tr.fx;return at});
+ chosen=chosen.filter(Boolean);
+ if(!chosen.length){toast("No sample-pack loops loaded yet. Menu > Import Sample Pack, then arrange — AI creation uses real audio loops only, no MIDI.");
+  importSamplePack();return}
  state.tracks=chosen;state.sel=chosen.length-1;curBar=0;save();
  screen="tracks";render();
  toast("Arranged at "+state.bpm+" BPM with auto EQ, reverb and effects mixed in. Every track is editable.");
@@ -2210,7 +2214,7 @@ function showSettings(){sheet("Song Settings",card=>{
  setRow(card,"Metronome",metro);
  const ci=el("input");ci.type="checkbox";ci.checked=state.countIn;ci.onchange=()=>{state.countIn=ci.checked;save()};
  setRow(card,"Count-in 1 2 3 4",ci);
- const demo=el("button","bigBtn","Load Demo Song");demo.onclick=()=>{snapshot();demoSong();save();render();toast("Demo song loaded. Press ▶.")};card.appendChild(demo);
+
  const exp=el("button","bigBtn primary","⬇ Export WAV");exp.onclick=exportWav;card.appendChild(exp);
  const clr=el("button","bigBtn","Clear Song");clr.onclick=()=>{if(confirm("Clear all tracks?")){snapshot();
   state.tracks=[mkTrack("bass"),mkTrack("piano"),mkTrack("drums")];state.sel=1;save();render()}};card.appendChild(clr)})}
@@ -2263,7 +2267,7 @@ async function exportWav(){toast("Rendering your song to WAV…");
  a.href=URL.createObjectURL(wavBlob(buf));a.download="music-studio-song.wav";a.click();
  toast("WAV exported — check your downloads.")}
 if(location.hash.startsWith("#marked="))marked=new Set(location.hash.slice(8).split(",").map(Number).filter(n=>n>0));
-if(!load())demoSong();
+if(!load()){state.tracks=[];save()}
 if(state.sel>=state.tracks.length)state.sel=0;
 render();
 </script></body></html>
