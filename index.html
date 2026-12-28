@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v6</title>
+<title>Music Studio v7</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -168,6 +168,7 @@ audio{width:min(520px,92%)}
 const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const DRUMS=["Kick","Snare","Hat","Clap","Tom","Crash"];
 const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const noteName=m=>NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
 let uid=1, toastTimer=null;
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.add("hidden"),3400)}
 
@@ -187,13 +188,15 @@ library:`<svg viewBox="0 0 200 150"><rect x="34" y="96" width="132" height="26" 
 const CARDS=[
 {id:"piano",title:"KEYBOARD",desc:"Play an onscreen keyboard using piano, organ, synth and other sounds.",track:"Classical Grand",ico:"🎹",oct:4,subs:[["▦","Smart Piano","smart"],["🎹","Alchemy Synth","keys-synth"],["♪","Sampler","keys-sampler"],["•••","More Sounds","library"]]},
 {id:"drums",title:"DRUMS",desc:"Create beats using a variety of acoustic and electronic drums.",track:"Four On The Floor",ico:"🥁",subs:[["▦","Smart Drums","smartdrums"],["🥁","Acoustic Drums","kit"],["▤","Beat Sequencer","sequencer"],["•••","More Sounds","library"]]},
-{id:"amp",title:"AMP",desc:"Plug in and play electric guitar or bass through a variety of amps and effects.",track:"Guitar Amp",ico:"🔊",oct:3,subs:[["🎸","Clean","keys"],["🔥","Crunch","keys"],["⚡","Lead","keys"],["•••","More Sounds","library"]]},
+{id:"amp",title:"AMP",desc:"Plug in and play electric guitar or bass through a variety of amps and effects.",track:"Guitar Amp",ico:"🔊",oct:3,subs:[["🎸","Electric Guitar","fret-electric"],["🔥","Crunch","keys"],["⚡","Lead","keys"],["•••","More Sounds","library"]]},
 {id:"recorder",title:"AUDIO RECORDER",desc:"Record your voice or other instruments using the built-in microphone.",track:"Audio Recorder",ico:"🎤",subs:[["🎤","Voice","recorder"],["🤖","Fun","recorder"],["⏺","Recorder","recorder"],["•••","More Sounds","library"]]},
-{id:"strings",title:"STRINGS",desc:"Play string instruments using a keyboard or chord strips.",track:"Strings",ico:"🎻",oct:4,subs:[["▦","Smart Strings","smart"],["🎹","Notes","keys"],["▤","Scales","scales"],["•••","More Sounds","library"]]},
-{id:"bass",title:"BASS",desc:"Tap strings to play acoustic and electric bass lines.",track:"P-Bass",ico:"🎸",oct:2,subs:[["▦","Smart Bass","smart"],["≡","Notes","keys"],["▤","Scales","scales"],["•••","More Sounds","library"]]},
-{id:"guitar",title:"GUITAR",desc:"Strum and pick acoustic and electric guitars.",track:"Acoustic Guitar",ico:"🪕",oct:3,subs:[["▦","Smart Guitar","smart"],["🎹","Notes","keys"],["▤","Scales","scales"],["•••","More Sounds","library"]]},
+{id:"strings",title:"STRINGS",desc:"Play string instruments using a keyboard or chord strips.",track:"Strings",ico:"🎻",oct:4,subs:[["🎻","Violin","fret-violin"],["▦","Smart Strings","smart"],["🎹","Notes","keys"],["•••","More Sounds","library"]]},
+{id:"bass",title:"BASS",desc:"Tap strings to play acoustic and electric bass lines.",track:"P-Bass",ico:"🎸",oct:2,subs:[["🎸","Electric Bass","fret-bass"],["▦","Smart Bass","smart"],["≡","Notes","keys"],["•••","More Sounds","library"]]},
+{id:"guitar",title:"GUITAR",desc:"Strum and pick acoustic and electric guitars. Tap any string and fret.",track:"Acoustic Guitar",ico:"🪕",oct:3,subs:[["🎸","Electric","fret-electric"],["🪕","Acoustic","fret-acoustic"],["▦","Smart Guitar","smart"],["•••","More Sounds","library"]]},
 {id:"world",title:"WORLD",desc:"Play instruments from around the world, from marimba to sitar.",track:"World Marimba",ico:"🌍",oct:4,subs:[["▦","Smart World","smart"],["🎹","Notes","keys"],["▤","Scales","scales"],["•••","More Sounds","library"]]},
 {id:"drummer",title:"DRUMMER",desc:"Add a virtual drummer that plays along with your song.",track:"Drummer",ico:"🕺",subs:[["🥁","Rock","drummer"],["🎷","Jazz","drummer"],["🎧","Hip-Hop","drummer"],["•••","More Sounds","library"]]},
+{id:"brass",title:"BRASS & SAX",desc:"Trumpet, saxophone, trombone, French horn and tuba.",track:"Trumpet",ico:"🎺",oct:4,subs:[["🎺","Trumpet","keys"],["🎷","Saxophone","keys"],["📯","French Horn","keys"],["•••","More Sounds","library"]]},
+{id:"choir",title:"CHOIR & VOICE",desc:"Choirs, voices and vocal pads you can play like keys.",track:"Choir Ah",ico:"🎤",oct:4,subs:[["🎤","Choir","keys"],["😮","Soft Ooh","keys"],["⛪","Cathedral","keys"],["•••","More Sounds","library"]]},
 {id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Hundreds of free sounds: keyboards, synths, guitars, drums and more.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
 const cardOf=id=>CARDS.find(c=>c.id===id);
@@ -241,6 +244,9 @@ const LIB_DEF=[
 ["World","🌍","world",["World Marimba","Sitar","Kalimba","Steel Drums","Koto","Balafon","Dulcimer","Gamelan"]],
 ["Vox & Choir","🎤","vox",["Dreamy Vox","Choir Ah","Gospel Choir","Soft Ooh","Airy Voice","Cathedral Choir","Pop Vox","Whisper Pad"]],
 ["Pads","🌊","pad",["Warm Pad","Ocean Pad","Golden Pad","Dark Pad","Shimmer Pad","Analog Pad","Dream Pad","Horizon Pad"]],
+["Brass","🎺","brass",["Trumpet","Saxophone","Trombone","French Horn","Tuba","Brass Section","Muted Trumpet","Jazz Horn"]],
+["Woodwind","🪈","woodwind",["Flute","Clarinet","Bassoon","Oboe","Pan Flute","Recorder","Alto Flute","Breathy Flute"]],
+["Mallets","🔔","world",["Marimba","Xylophone","Vibraphone","Glockenspiel","Music Box","Kalimba Keys","Steel Pan","Tubular Bells"]],
 ["Drums & Kits","🥁","drums",["Four On The Floor","Acoustic Kit","Electronic Kit","Hip-Hop Kit","Rock Kit","Jazz Kit","Trap Kit","Metal Kit"]]];
 const ADJ=["Bright","Warm","Deep","Soft","Golden","Midnight","Crystal","Velvet","Electric","Vintage","Dreamy","Fat","Glass","Solar","Lunar","Royal"];
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
@@ -257,7 +263,7 @@ function noise(ctx){if(ctx===actx&&noiseBuf)return noiseBuf;const b=ctx.createBu
 const freq=m=>440*Math.pow(2,(m-69)/12);
 function env(ctx,dest,t,a,peak,dec){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(peak,.0002),t+Math.max(a,.002));g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(a,.002)+dec);g.connect(dest);return g}
 function osc(ctx,type,f,t,dur,dest,det){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(det)o.detune.value=det;o.connect(dest);o.start(t);o.stop(t+dur+.15);return o}
-let sustainOn=false,labelMode="notes",markMode=false,marked=new Set(),perfRec=null,perfEvents=[],showShortcuts=false;
+let fretKind="electric";let sustainOn=false,labelMode="notes",markMode=false,marked=new Set(),perfRec=null,perfEvents=[],showShortcuts=false;
 function playNote(ctx,dest,inst,midi,t,vol,preset){
  const f=freq(midi),sus=sustainOn&&ctx===actx?1.9:1;
  if(preset&&inst!=="drums"){const p=presetParams(preset);let node=dest;
@@ -400,7 +406,14 @@ function handleSub(c,label,mode){
  if(mode==="import"){importAudio();return}
  if(mode==="recorder"){playMode="recorder";screen="play";render();return}
  if(mode==="drummer"){selectInstrument("drums","drummer");return}
+ if(mode.startsWith("fret-")){fretKind=mode.slice(5);selectInstrument(c.id,"fret");
+  const smp={electric:"Sampled Electric Guitar",acoustic:"Sampled Acoustic Guitar",bass:"Sampled Electric Bass",violin:"Sampled Violin"}[fretKind];
+  const p=SAMPLED.find(x=>x.name===smp);if(p)assignPreset({name:p.name,cat:"🎙️ Sampled Instruments",ico:"🎸",inst:p.inst,sampled:p.id},false);
+  return}
  selectInstrument(c.id,mode==="keys-synth"||mode==="keys-sampler"?"keys":mode);
+ if(c.id==="brass"||c.id==="choir"){const map={Trumpet:"Sampled Trumpet",Saxophone:"Sampled Saxophone","French Horn":"Sampled French Horn"};
+  const p=SAMPLED.find(x=>x.name===map[label]);if(p)assignPreset({name:p.name,cat:"🎙️ Sampled Instruments",ico:"🎺",inst:p.inst,sampled:p.id},false);
+  else{const q=LIBRARY.find(x=>x.name===label);if(q)assignPreset(q,false)}}
  if(mode==="keys-synth")assignPreset(LIBRARY.find(p=>p.name==="Aurora Pad"),false);
  if(mode==="keys-sampler")assignPreset(LIBRARY.find(p=>p.name==="World Marimba"),false);
  if(c.id==="amp"){const map={Clean:"Clean Amp",Crunch:"Crunch Amp",Lead:"Lead Amp"};const p=LIBRARY.find(x=>x.name===map[label]);if(p)assignPreset(p,false)}}
@@ -813,6 +826,59 @@ function eventsToMusicXML(events,bpm,title){
  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${title||"Music Studio Transcription"}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${measures}</part></score-partwise>`}
 /*TRANSCRIBE-END*/
 
+
+
+/* ===== interactive guitar / bass / violin photos ===== */
+const FRET_DEF={
+ electric:{img:"img/electric.jpg",name:"Electric Guitar",x0:21,x1:55,y0:45.2,y1:54.2,strings:[40,45,50,55,59,64],chords:true},
+ acoustic:{img:"img/acoustic.jpg",name:"Acoustic Guitar",x0:23.5,x1:56.5,y0:46.8,y1:53.8,strings:[40,45,50,55,59,64],chords:true},
+ bass:{img:"img/bass.jpg",name:"Electric Bass",x0:19.5,x1:65.5,y0:46.8,y1:55.8,strings:[28,33,38,43],chords:false},
+ violin:{img:"img/violin.jpg",name:"Violin",x0:21,x1:44.5,y0:47.2,y1:52.8,strings:[55,62,69,76],chords:false}};
+const STRUM_CHORDS={E:[40,47,52,56,59,64],A:[45,52,57,61,64],D:[50,57,62,66],G:[43,47,50,55,59,67],C:[48,52,55,60,64],Am:[45,52,57,60,64],Em:[40,47,52,55,59,64],Dm:[50,57,62,65]};
+function renderFret(stage){const def=FRET_DEF[fretKind]||FRET_DEF.electric;
+ const wrap=el("div","photoWrap");stage.appendChild(wrap);
+ const photo=el("div","photo");photo.style.backgroundImage=`url(${def.img})`;wrap.appendChild(photo);
+ const switcher=el("div");switcher.style.cssText="position:absolute;top:10px;left:10px;z-index:6;display:flex;gap:6px;flex-wrap:wrap";
+ [["electric","🎸 Electric"],["acoustic","🪕 Acoustic"],["bass","🎸 Bass"],["violin","🎻 Violin"]].forEach(([k,l])=>{
+  const b=el("button","stripBtn"+(k===fretKind?" on":""),l);
+  b.onclick=()=>{fretKind=k;const inst={electric:"amp",acoustic:"guitar",bass:"bass",violin:"strings"}[k];
+   selectInstrument(inst,"fret");
+   const smp={electric:"Sampled Electric Guitar",acoustic:"Sampled Acoustic Guitar",bass:"Sampled Electric Bass",violin:"Sampled Violin"}[k];
+   const p=SAMPLED.find(x=>x.name===smp);if(p)assignPreset({name:p.name,cat:"🎙️ Sampled Instruments",ico:"🎸",inst:p.inst,sampled:p.id},false)};
+  switcher.appendChild(b)});
+ photo.appendChild(switcher);
+ const hint=el("div",null,def.name+" — tap any string at any fret. Left edge = open string.");
+ hint.style.cssText="position:absolute;top:10px;right:12px;z-index:6;background:rgba(20,20,24,.85);border-radius:10px;padding:8px 11px;font-weight:700;font-size:13px";
+ photo.appendChild(hint);
+ const frets=13,rowH=(def.y1-def.y0)/def.strings.length;
+ def.strings.forEach((open,si)=>{for(let f=0;f<frets;f++){
+  const fx0=def.x0+(def.x1-def.x0)*(f===0?0:(1-Math.pow(2,-f/12))/0.5*0.92);
+  const fx1=def.x0+(def.x1-def.x0)*((1-Math.pow(2,-(f+1)/12))/0.5*0.92);
+  const z=el("div");const midi=open+f;
+  z.style.cssText=`position:absolute;left:${f===0?def.x0-2.2:fx0}%;top:${def.y0+si*rowH}%;width:${f===0?2.2:Math.max(fx1-fx0,1.4)}%;height:${rowH}%;cursor:pointer;border-right:1px solid rgba(255,255,255,.14);z-index:3`;
+  z.title=noteName(midi);
+  if(si===0){const n=el("span",null,f===0?"open":String(f));
+   n.style.cssText="position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#ffd60a;text-shadow:0 1px 3px #000;pointer-events:none";
+   z.appendChild(n)}
+  if(f===0){const n=el("span",null,NOTE_NAMES[open%12]);
+   n.style.cssText="position:absolute;left:-4px;top:50%;transform:translate(-100%,-50%);font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none";
+   z.appendChild(n)}
+  z.addEventListener("pointerdown",e=>{e.preventDefault();ensureCtx();
+   z.style.background="rgba(255,214,10,.55)";setTimeout(()=>z.style.background="",240);
+   noteOn(midi);const r=photo.getBoundingClientRect();
+   popLabel(e.clientX-r.left,e.clientY-r.top,noteName(midi))});
+  photo.appendChild(z)}});
+ if(def.chords){const bar=el("div");
+  bar.style.cssText="position:absolute;left:10px;bottom:10px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;align-items:center";
+  bar.appendChild(el("span",null,"Strum:")).lastChild.style.cssText="font-weight:900;text-shadow:0 1px 4px #000";
+  Object.keys(STRUM_CHORDS).forEach(name=>{const b=el("button","stripBtn",name);
+   b.onclick=()=>{ensureCtx();STRUM_CHORDS[name].forEach((m,i)=>setTimeout(()=>noteOn(m),i*48));
+    toast(name+" chord")};bar.appendChild(b)});
+  photo.appendChild(bar)}
+ const lib=el("button","stripBtn","Sounds");
+ lib.style.cssText="position:absolute;right:10px;bottom:10px;z-index:6";
+ lib.onclick=()=>{libCat=libCatFor(selTrack()?selTrack().inst:"guitar");screen="library";render()};
+ photo.appendChild(lib)}
 
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody";
