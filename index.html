@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v82</title>
+<title>Music Studio v83</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2087,6 +2087,13 @@ function showLoopLibrary(){screen="tracks";render();
    list.append(row)})}
  search.oninput=()=>draw("");
  draw("");document.body.append(panel)}
+
+function quantizeTrack(){const tr=state.tracks[state.sel];if(!tr){toast("Select a track first");return}
+ const q=Math.max(1,16/state.quant);const snap=obj=>{const out={};
+  Object.entries(obj||{}).forEach(([step,v])=>{const ns=Math.round(+step/q)*q%totalSteps();
+   out[ns]=[...new Set([...(out[ns]||[]),...v])]});return out};
+ tr.notes=snap(tr.notes);tr.drums=snap(tr.drums);
+ save();render();toast(tr.name+" quantized to 1/"+state.quant)}
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
@@ -2662,7 +2669,7 @@ function showEq(tr){sheet("EQ — "+tr.name,card=>{
   b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
   card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["🔁 Loop Library (drag & drop)",()=>{showLoopLibrary()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["🔁 Loop Library (drag & drop)",()=>{showLoopLibrary()}],["🧲 Quantize Track",()=>{quantizeTrack()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
