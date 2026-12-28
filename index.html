@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v26</title>
+<title>Music Studio v27</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -771,6 +771,26 @@ function renderRecorder(stage){const w=el("div");w.style.cssText="flex:1;overflo
  const hint=el("p",null,vocalBuf?("Clip: "+vocalName+" — "+vocalBuf.duration.toFixed(1)+"s. Adjust EQ, Auto-Tune and effects, then Play or Download.")
   :"Record your voice or upload a vocal. Then shape it with EQ, Auto-Tune, reverb and delay — all on your phone.");
  hint.style.cssText="color:#c9c9d1;margin:4px 0 12px;line-height:1.5";w.appendChild(hint);
+ const panel=el("div");panel.style.cssText="position:relative;height:300px;background:linear-gradient(180deg,#3a3a40,#242428);border-radius:16px;margin-bottom:14px;overflow:hidden";
+ const inLab=el("div",null,"IN 🎙️");inLab.style.cssText="position:absolute;left:34px;top:16px;color:#c9c9d1;font-size:19px";
+ const meter=el("div");meter.style.cssText="position:absolute;left:52px;top:58px;width:7px;height:180px;border-radius:4px;background:linear-gradient(180deg,#ff3b30 0 18%,#ff9500 18% 38%,#30d158 38% 100%)";
+ const inKnob=el("div");inKnob.style.cssText="position:absolute;left:36px;top:118px;width:38px;height:38px;border-radius:50%;background:rgba(200,200,210,.35);border:1px solid rgba(255,255,255,.4)";
+ const micLab=el("div",null,"Mic<br>Channel");micLab.style.cssText="position:absolute;left:26px;bottom:12px;color:#c9c9d1;text-align:center;line-height:1.5";
+ const outLab=el("div",null,"OUT");outLab.style.cssText="position:absolute;right:34px;top:16px;color:#c9c9d1;font-size:19px";
+ const outTrack=el("div");outTrack.style.cssText="position:absolute;right:56px;top:58px;width:7px;height:180px;border-radius:4px;background:#111";
+ const outKnob=el("div");outKnob.style.cssText="position:absolute;right:40px;top:118px;width:38px;height:38px;border-radius:50%;background:rgba(200,200,210,.35);border:1px solid rgba(255,255,255,.4)";
+ const monLab=el("div",null,"Off<br>Monitor");monLab.style.cssText="position:absolute;right:24px;bottom:12px;color:#c9c9d1;text-align:center;line-height:1.5";
+ const circle=el("button",null,vocalBuf?"Clip ready.<br>Adjust EQ, Auto-Tune<br>and Reverb below,<br>then Play.<br><span style='color:#64d2ff'>OK</span>"
+  :"Point your iPhone towards the<br>sound you want to record, then<br>tap the Record button above to<br>begin.<br><span style='color:#64d2ff'>OK</span>");
+ circle.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:272px;height:272px;border-radius:50%;border:0;color:#fff;font-size:16px;line-height:1.45;background:radial-gradient(circle at 38% 30%,#4a5a68,#232a33 70%);cursor:pointer";
+ const knob=(label,left,angle)=>{const k=el("div");
+  k.style.cssText=`position:absolute;${left};bottom:34px;text-align:center;color:#c9c9d1`;
+  k.innerHTML=`<div style="width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#4c4c54,#26262c);border:2px solid #141418;position:relative;margin:auto">
+   <div style="position:absolute;left:50%;top:5px;width:3px;height:26px;background:#64d2ff;transform-origin:50% 32px;transform:translateX(-50%) rotate(${angle}deg)"></div></div>
+   <div style="margin-top:6px;font-size:16px">${label}</div>`;return k};
+ panel.append(inLab,meter,inKnob,micLab,outLab,outTrack,outKnob,monLab,
+  knob("Tone","left:19%",vocalFx.high*4),circle,knob("Squeeze","right:19%",-40+vocalFx.comp*.8));
+ w.appendChild(panel);
  const row=el("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px";
  const rec=el("button","bigBtn primary","🎤 Start Recording");rec.style.width="auto";rec.style.flex="1";
  const up=el("button","bigBtn","📁 Upload Vocal");up.style.width="auto";up.style.flex="1";
@@ -823,6 +843,7 @@ function renderRecorder(stage){const w=el("div");w.style.cssText="flex:1;overflo
   inp.onchange=async()=>{if(!inp.files[0])return;ensureCtx();
    vocalBuf=await actx.decodeAudioData(await inp.files[0].arrayBuffer());
    vocalName=inp.files[0].name;render()};inp.click()};
+ circle.onclick=()=>rec.click();
  rec.onclick=async()=>{if(micRec&&micRec.state==="recording"){micRec.stop();return}
   try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
    micRec=new MediaRecorder(stream);micRec.ondataavailable=e=>chunks.push(e.data);
@@ -1124,7 +1145,9 @@ const STRUM_CHORDS={E:[40,47,52,56,59,64],A:[45,52,57,61,64],D:[50,57,62,66],G:[
 let guitarMode="smart",autoplay=0,smartChord="Em",scaleOn=false;
 const SMART_CHORDS={Em:[40,47,52,55,59,64],Am:[45,52,57,60,64],Dm:[50,57,62,65],G:[43,47,50,55,59,67],C:[48,52,55,60,64],F:[41,48,53,57,60,65],"B♭":[46,53,58,62,65],Bdim:[47,53,59,62]};
 function renderSmartGuitar(stage){const def=FRET_DEF[fretKind];
- const wrap=el("div");wrap.style.cssText="flex:1;position:relative;overflow:hidden;background:linear-gradient(180deg,#e8a34e,#d98f35 30%,#2a1408 31%,#1c0d05);min-height:0";
+ const wrap=el("div");wrap.style.cssText=guitarMode==="notes"
+  ?"flex:1;position:relative;overflow:hidden;background:linear-gradient(180deg,#7a1410 0 12%,#4a1e10 12%,#2e1208);min-height:0"
+  :"flex:1;position:relative;overflow:hidden;background:linear-gradient(180deg,#e8a34e,#d98f35 30%,#2a1408 31%,#1c0d05);min-height:0";
  stage.appendChild(wrap);
  const hole=el("div");hole.style.cssText="position:absolute;left:50%;top:-6%;transform:translateX(-50%);width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,#120802 58%,#3a1e08 60%,#e8c98a 63%,#7a4a16 66%,transparent 68%)";
  wrap.appendChild(hole);
@@ -1197,14 +1220,14 @@ function renderSmartGuitar(stage){const def=FRET_DEF[fretKind];
   wrap.appendChild(hint);
  }else{
   /* Notes mode: full fretboard, pull strings to bend */
-  const board=el("div");board.style.cssText="position:absolute;left:0;right:0;top:30%;bottom:0;z-index:3;background:linear-gradient(180deg,#2e1608,#1c0d05)";
+  const board=el("div");board.style.cssText="position:absolute;left:0;right:0;top:12%;bottom:4%;z-index:3;background:repeating-linear-gradient(90deg,#3a1a0c 0 46px,#2e1208 46px 92px,#451f0e 92px 140px)";
   wrap.appendChild(board);
   const frets=12;
   for(let f=0;f<=frets;f++){const x=6+f*7.6;
    const line=el("div");line.style.cssText=`position:absolute;left:${x}%;top:0;bottom:0;width:${f===0?10:3}px;background:${f===0?"#e8dcc8":"linear-gradient(90deg,#888,#ddd,#888)"}`;
    board.appendChild(line);
    if([3,5,7,9].includes(f)){const dot=el("div");
-    dot.style.cssText=`position:absolute;left:${x-3.8}%;top:46%;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#d8d8d8,#999);transform:translateX(-50%)`;
+    dot.style.cssText=`position:absolute;left:${x-3.8}%;top:22%;width:34px;height:56%;background:linear-gradient(180deg,#e8e2d4,#c9c0aa);clip-path:polygon(18% 0,100% 6%,82% 100%,0 94%);transform:translateX(-50%)`;
     board.appendChild(dot)}}
   def.strings.forEach((open,si)=>{
    for(let f=0;f<frets;f++){const midi=open+f;
@@ -1485,6 +1508,7 @@ function showNoteSampler(){ensureCtx();sheet("🎙️ Sample Individual Notes",c
    if(!Object.keys(sliced).length){toast("No clear notes found in that recording.");return}}
   refresh();assignCustomInst()};
  const rec=el("button","bigBtn primary","🎤 Record this note (2 seconds)");
+ circle.onclick=()=>rec.click();
  rec.onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
    const mr=new MediaRecorder(stream),chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
    mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
