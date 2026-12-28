@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v9</title>
+<title>Music Studio v10</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -159,8 +159,17 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer;tou
 .recStage .mic{font-size:110px;filter:drop-shadow(0 18px 24px rgba(0,0,0,.6))}
 .recStage p{color:#c9c9d1;max-width:520px;line-height:1.5;margin:0}
 audio{width:min(520px,92%)}
+
+#rotateGate{display:none}
+@media(orientation:portrait){#rotateGate{display:flex;position:fixed;inset:0;z-index:999;background:#0b0b0e;color:#fff;
+ flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px}
+ #rotateGate .phone{font-size:74px;animation:tilt 1.6s ease-in-out infinite}
+ @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+ #rotateGate h1{margin:0;font-size:26px}#rotateGate p{margin:0;color:#c9c9d1;line-height:1.55;max-width:340px}}
 </style></head>
 <body>
+<div id="rotateGate"><div class="phone">📱</div><h1>Turn your phone sideways</h1>
+<p>Music Studio is landscape only — like GarageBand. Rotate your phone and the studio opens fullscreen.</p></div>
 <div id="app"></div>
 <div id="toast" class="hidden"></div>
 <script>
@@ -528,6 +537,8 @@ function togglePerfRec(){ensureCtx();
  perfEvents=[];perfRec=actx.currentTime;toast("Recording performance (up to 5 minutes). Play the keys, tap ⏹ Rec to stop.");render()}
 function playPerf(){if(!perfEvents.length){toast("Nothing recorded yet.");return}ensureCtx();
  perfEvents.forEach(ev=>setTimeout(()=>ev.drum?drumOn(ev.drum,ev.variant):noteOn(ev.midi),ev.t*1000));toast("Playing your performance…")}
+document.addEventListener("pointerdown",()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(()=>{})}catch(e){}},{once:false});
+window.addEventListener("orientationchange",()=>{if(window.innerWidth>window.innerHeight)goFullscreen()});
 document.addEventListener("keydown",e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  if(e.code==="Space"){e.preventDefault();if(marked.size)playMarkedNotes();else play();return}
  const k=e.key.toLowerCase();
