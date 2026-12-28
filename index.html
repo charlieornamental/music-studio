@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v35</title>
+<title>Music Studio v36</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -475,6 +475,7 @@ function render(){document.body.classList.toggle("sheetMode",screen==="sheet");a
   if(screen==="tracks")renderTracks();
   else if(screen==="loops")renderLoops();
   else if(screen==="sheet")renderSheet();
+ else if(screen==="songs")renderSongs();
   else renderPlay()}
  paintPlayhead()}
 function segBar(){const s=el("div","seg");
@@ -1957,6 +1958,45 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  screen="tracks";render();
  toast("Arranged from your prompt at "+state.bpm+" BPM — press ▶. Every track is editable.");
  if(!playing)play()}
+function savedSongs(){try{return JSON.parse(localStorage.getItem("music-studio-songs")||"[]")}catch(e){return[]}}
+function storeSongs(list){try{localStorage.setItem("music-studio-songs",JSON.stringify(list))}catch(e){}}
+function renderSongs(){const w=el("div");w.style.cssText="flex:1;overflow-y:auto;background:radial-gradient(120% 90% at 50% 0%,#2a2a31,#141418 70%);padding:18px;min-height:0";
+ app.appendChild(w);
+ const head=el("div");head.style.cssText="display:flex;align-items:center;gap:12px;margin-bottom:16px";
+ const back=el("button",null,"‹ Instruments");back.style.cssText="color:#0a84ff;font-size:18px;font-weight:600";
+ back.onclick=()=>{screen="instruments";render()};
+ const title=el("h1",null,"My Songs");title.style.cssText="flex:1;text-align:center;margin:0;font-size:26px;letter-spacing:1px";
+ const saveB=el("button",null,"Save Song");saveB.style.cssText="color:#0a84ff;font-size:18px;font-weight:800";
+ saveB.onclick=()=>{const name=prompt("Song name","My Song "+(savedSongs().length+1));if(!name)return;
+  const list=savedSongs();list.unshift({name,date:new Date().toISOString(),state:JSON.parse(JSON.stringify(state))});
+  storeSongs(list);render();toast("Saved “"+name+"” to My Songs.")};
+ head.append(back,title,saveB);w.appendChild(head);
+ const newB=el("button","bigBtn primary","＋ New Song");newB.style.marginBottom="16px";
+ newB.onclick=()=>{if(confirm("Start a new song? Unsaved changes to this one will be lost.")){
+  snapshot();state.tracks=[mkTrack("bass"),mkTrack("piano"),mkTrack("drums")];state.sel=1;save();
+  screen="instruments";render()}};
+ w.appendChild(newB);
+ const list=savedSongs();
+ if(!list.length){const p=el("p",null,"No saved songs yet. Make something, tap Save Song, and it will live here with every song you save.");
+  p.style.cssText="color:#c9c9d1;text-align:center;line-height:1.6";w.appendChild(p)}
+ const grid=el("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px";
+ list.forEach((song,i)=>{const card=el("div");
+  card.style.cssText="background:linear-gradient(165deg,#2b2b32,#1d1d22);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;box-shadow:0 16px 34px rgba(0,0,0,.5)";
+  const art=el("div",null,"🎸");art.style.cssText="font-size:54px;text-align:center;padding:18px 0;background:radial-gradient(circle,#3a3a44,#202027);border-radius:12px;margin-bottom:12px";
+  const name=el("div",null,song.name);name.style.cssText="font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+  const meta=el("div",null,new Date(song.date).toLocaleDateString()+" · "+(song.state.tracks?song.state.tracks.length:0)+" tracks · "+(song.state.bpm||120)+" BPM");
+  meta.style.cssText="color:#9a9aa4;font-size:13px;margin:4px 0 12px";
+  const open=el("button","bigBtn primary","Open");open.style.marginTop="0";
+  open.onclick=()=>{snapshot();state=JSON.parse(JSON.stringify(song.state));save();
+   screen="tracks";render();toast("Opened “"+song.name+"”.")};
+  const row=el("div");row.style.cssText="display:flex;gap:8px;margin-top:8px";
+  const dup=el("button","bigBtn","Duplicate");dup.style.marginTop="0";
+  dup.onclick=()=>{const l=savedSongs();l.splice(i+1,0,{...song,name:song.name+" copy",date:new Date().toISOString()});
+   storeSongs(l);render()};
+  const del=el("button","bigBtn","Delete");del.style.cssText="margin-top:0;color:#ff453a";
+  del.onclick=()=>{if(confirm("Delete “"+song.name+"”?")){const l=savedSongs();l.splice(i,1);storeSongs(l);render()}};
+  row.append(dup,del);card.append(art,name,meta,open,row);grid.appendChild(card)});
+ w.appendChild(grid)}
 function showNavPopover(){
  document.querySelector(".navPop")?.remove();
  const tr=selTrack();
@@ -1966,7 +2006,7 @@ function showNavPopover(){
   `<span style="flex:1;text-align:left;font-size:21px;font-weight:600">${label}</span><span style="font-size:30px">${icon}</span>`);
   b.style.cssText="display:flex;align-items:center;gap:14px;width:100%;padding:20px 22px;color:#fff;border-bottom:1px solid rgba(255,255,255,.12)";
   b.onclick=()=>{pop.remove();fn()};pop.appendChild(b)};
- row("My Songs","🎸",()=>{screen="tracks";render();toast("Your song is in Tracks. Menu ▾ has export and tools.")});
+ row("My Songs","🎸",()=>{screen="songs";render()});
  row("Instruments","🥁",()=>{screen="instruments";render()});
  row(tr?tr.name:"Sound","🎹",()=>{libCat=libCatFor(tr?tr.inst:"piano");screen="library";render()});
  row("All Tools","🧰",showMainMenu);
@@ -1974,7 +2014,7 @@ function showNavPopover(){
  setTimeout(()=>document.addEventListener("pointerdown",function h(e){
   if(!pop.contains(e.target)){pop.remove();document.removeEventListener("pointerdown",h)}}),50)}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
