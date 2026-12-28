@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v48</title>
+<title>Music Studio v49</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1946,7 +1946,7 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
   [[0,4,7],[9,12,16],[5,9,12],[7,11,14]],
   [[2,5,9],[7,11,14],[0,4,7],[9,12,16]]];
  const prog=(minor?PROGS_MINOR:PROGS_MAJOR)[Math.abs(seed0(prompt))%3];
- const jazz=/jazz/.test(p),metal=/metal|heavy|rock/.test(p),funk=/funk/.test(p),blues=/blues/.test(p);
+ const jazz=/jazz/.test(p),metal=/metal|heavy/.test(p),rock=/rock/.test(p),classical=/classical|orchestra|symphony|piano sonata/.test(p),funk=/funk/.test(p),blues=/blues/.test(p);
  state.bars=8;
  const mk=(inst,name,presetName)=>{const tr=mkTrack(inst);tr.name=name;
   const pr=allPresets().find(x=>x.name===presetName);if(pr)tr.preset=pr;return tr};
@@ -1965,7 +1965,7 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
   const bassRoot=36+root+prog[bar%4][0];
   for(let s=0;s<16;s++){const step=bar*16+s;
    /* drums: learned Groove patterns */
-   const gname=metal?"rock":funk?"funk":jazz?"jazz":/hip|rap|trap/.test(p)?"hiphop":/latin|salsa/.test(p)?"latin":/soul|rnb|r&b/.test(p)?"soul":"pop";
+   const gname=metal||rock?"rock":funk?"funk":jazz?"jazz":/hip|rap|trap/.test(p)?"hiphop":/latin|salsa/.test(p)?"latin":/soul|rnb|r&b/.test(p)?"soul":"pop";
    const gp=GROOVE[gname]||GROOVE.rock;
    ["Kick","Snare","Hat"].forEach(drum=>{
     const prob=gp[drum][s]*(drum==="Hat"?.85:.95);
@@ -1980,7 +1980,9 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    if(jazz){if(s%4===0)put(bass,step,[bassRoot+[0,4,7,11][(bar*4+s/4)%4]])}
    else if(funk){const funkPat=[0,-1,0,-1,12,-1,0,3,-1,0,-1,12,10,-1,7,5];
     if(funkPat[s]>=0)put(bass,step,[bassRoot+funkPat[s]])}
-   else if(metal){if(s%2===0)put(bass,step,[bassRoot])}
+   else if(metal||rock){if(s%2===0)put(bass,step,[bassRoot])}
+   else if(classical){if(s===0||s===8)put(bass,step,[bassRoot]);
+    if(s===4||s===12)put(bass,step,[bassRoot+7])}
    else if(s%4===0)put(bass,step,[bassRoot]);
    /* chords */
    if(metal){const gallop=[0,2,3,4,6,7,8,10,11,12,14,15];
