@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v63</title>
+<title>Music Studio v64</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1134,10 +1134,27 @@ function importSamplePack(){const inp=el("input");inp.type="file";inp.accept="au
   toast(added+" sample-pack loops loaded. The AI Song Creator will import matching loops when generating.");
   save()};
  inp.click()}
+const BUILTIN_LOOPS=[
+ {name:"Jazz Sax Loop",tags:"jazz sax saxophone swing",inst:"sax",notes:[62,65,69,72,69,65]},
+ {name:"Jazz Drum Loop",tags:"jazz drum swing ride",inst:"drums",notes:[]},
+ {name:"Metal Guitar Loop",tags:"metal guitar heavy rock",inst:"amp",notes:[40,40,47,40,40,50]},
+ {name:"Metal Drum Loop",tags:"metal drum heavy double kick",inst:"drums",notes:[]},
+ {name:"Funk Bass Loop",tags:"funk bass slap groove",inst:"bass",notes:[40,52,40,43,45,52]},
+ {name:"Funk Guitar Loop",tags:"funk guitar scratch",inst:"amp",notes:[64,67,69,67]},
+ {name:"Classical Piano Loop",tags:"classical piano orchestra",inst:"piano",notes:[60,64,67,72,67,64]},
+ {name:"Classical Strings Loop",tags:"classical strings violin orchestra",inst:"strings",notes:[69,72,76,72]},
+ {name:"Rock Drum Loop",tags:"rock drum beat",inst:"drums",notes:[]},
+ {name:"Rock Guitar Loop",tags:"rock guitar power",inst:"amp",notes:[45,52,57,52]},
+ {name:"Blues Guitar Loop",tags:"blues guitar shuffle",inst:"amp",notes:[57,60,64,62,60]},
+ {name:"Hip Hop Drum Loop",tags:"hip hop rap trap drum",inst:"drums",notes:[]},
+ {name:"Latin Percussion Loop",tags:"latin salsa percussion drum",inst:"drums",notes:[]},
+ {name:"Soul Horns Loop",tags:"soul horns trumpet rnb",inst:"brass",notes:[63,67,70,67]},
+ {name:"Reggae Guitar Loop",tags:"reggae dub guitar skank",inst:"amp",notes:[64,67,71,67]},
+ {name:"Country Guitar Loop",tags:"country guitar",inst:"amp",notes:[57,61,64,61]}];
 function packLoopFor(prompt,role){const p=(prompt||"").toLowerCase();
  const want=[role,...p.split(/[^a-z]+/)].filter(w=>w.length>2);
  let best=null,bestScore=0;
- packLoops.forEach(l=>{let score=0;want.forEach(w=>{if(l.tags.includes(w))score++});
+ packLoops.concat(BUILTIN_LOOPS).forEach(l=>{let score=0;want.forEach(w=>{if(l.tags.includes(w))score++});
   if(score>bestScore){bestScore=score;best=l}});
  return bestScore>0?best:null}
 function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*";
@@ -2213,8 +2230,18 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
   const loop=packLoopFor(prompt,role);
   if(!loop)return null;
   usedLoops++;
-  const at=newTrack("audio",loop.name);at.audio=true;at.audioDur=loop.buf.duration;
-  at.peaks=tr.peaks||Array(128).fill(.5);audioBuffers[at.id]=loop.buf;
+  const at=newTrack("audio",loop.name);at.audio=true;
+  at.peaks=tr.peaks||Array(128).fill(.5);
+  if(loop.buf){at.audioDur=loop.buf.duration;audioBuffers[at.id]=loop.buf}
+  else{at.builtin=loop;at.inst=loop.inst;at.preset=realPreset(loop.inst);
+   loop.notes.forEach((m,i)=>{at.notes[i*4]=[m]});
+   if(loop.inst==="drums"){const gname=/jazz/.test(loop.tags)?"jazz":/metal|rock/.test(loop.tags)?"rock":/hip/.test(loop.tags)?"hiphop":"pop";
+    const gp=GROOVE[gname]||GROOVE.rock;
+    for(let bar=0;bar<2;bar++)for(let st=0;st<16;st++)
+     ["Kick","Snare","Hat"].forEach(d=>{if(gp[d][st]>.55)(at.drums[bar*16+st]=at.drums[bar*16+st]||[]).push(d)})}
+   for(let rep=1;rep<4;rep++)for(let step=0;step<32;step++){
+    if(at.notes[step])at.notes[rep*32+step]=[...at.notes[step]];
+    if(at.drums[step])at.drums[rep*32+step]=[...at.drums[step]]}}
   at.vol=tr.vol;at.pan=tr.pan;at.fx=tr.fx;return at});
  chosen=chosen.filter(Boolean);
  if(!chosen.length){toast("No sample-pack loops loaded yet. Menu > Import Sample Pack, then arrange — AI creation uses real audio loops only, no MIDI.");
