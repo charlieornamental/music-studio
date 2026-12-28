@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v19</title>
+<title>Music Studio v20</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -168,6 +168,17 @@ audio{width:min(520px,92%)}
  #rotateGate .phone{font-size:74px;animation:tilt 1.6s ease-in-out infinite}
  @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
  #rotateGate h1{margin:0;font-size:26px}#rotateGate p{margin:0;color:#c9c9d1;line-height:1.55;max-width:340px}}
+.scoreScreen{position:absolute;inset:0;display:flex;flex-direction:column;background:#000}
+.scoreTop{height:52px;background:#fff;color:#111;display:flex;align-items:center;gap:10px;padding:0 14px;flex:0 0 auto}
+.scoreTop .ttl{flex:1;text-align:center;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scoreTop button{background:none;border:0;font-size:22px;color:#111}
+.scorePaper{flex:1.15;background:#fdfdf8;overflow-x:auto;overflow-y:hidden;min-height:0}
+.scoreRollWrap{flex:1;background:#000;min-height:0;position:relative}
+.scoreRollWrap canvas{width:100%;height:100%;display:block}
+.scoreBottom{height:64px;background:#fff;color:#111;display:flex;align-items:center;padding:0 18px;flex:0 0 auto}
+.scoreBottom .tm{flex:1;font-weight:600}
+.scoreBottom .more{flex:1;text-align:right;background:none;border:0;font-size:16px;font-weight:600;color:#111}
+.scorePlay{width:54px;height:54px;border-radius:50%;border:0;background:#111;color:#fff;font-size:22px}
 </style></head>
 <body>
 <div id="rotateGate"><div class="phone">📱</div><h1>Turn your phone sideways</h1>
@@ -1257,18 +1268,30 @@ function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto
    const o=el("option",null,l);o.value=v;if(v===sheetSpeed)o.selected=true;spd.appendChild(o)});
   spd.onchange=()=>sheetSpeed=parseFloat(spd.value);
   acts.append(playB,audioB,keyD,keyU,spd,loadB,imgB,midiB,xmlB,printB);stage.appendChild(acts);
-  const paper=el("div");paper.style.cssText="background:#fdfdf8;margin:10px;border-radius:10px;padding:14px;overflow-x:auto";
-  paper.innerHTML=sheetSvg();stage.appendChild(paper);
-  const rollWrap=el("div");rollWrap.style.cssText="background:#000;margin:0 10px 14px;border-radius:10px;overflow:hidden";
-  const roll=el("canvas");roll.id="scoreRoll";roll.style.cssText="width:100%;height:300px;display:block";
-  const time=el("div",null,"0:00");time.id="scoreTime";time.style.cssText="color:#fff;text-align:center;padding:8px;font-weight:700";
-  rollWrap.append(roll,time);stage.appendChild(rollWrap);drawScoreRoll(0)}}
+  stage.innerHTML="";stage.style.overflow="hidden";stage.style.padding="0";
+  const scr=el("div","scoreScreen");
+  const top=el("div","scoreTop");
+  const back=el("button",null,"‹");back.onclick=()=>{screen="tracks";render()};
+  const ttl=el("div","ttl",sheetName||"Sheet Music");
+  const dots=el("button",null,"⋯");dots.onclick=()=>openScoreMore();
+  top.append(back,ttl,dots);
+  const paper=el("div","scorePaper");paper.innerHTML=sheetSvg();
+  const rollWrap=el("div","scoreRollWrap");
+  const roll=el("canvas");roll.id="scoreRoll";rollWrap.appendChild(roll);
+  const bottom=el("div","scoreBottom");
+  const time=el("div","tm","0:00");time.id="scoreTime";
+  const play=el("button","scorePlay","▶");play.id="scorePlayBtn";
+  play.onclick=()=>playScoreRoll(play);
+  const more=el("button","more","More");more.onclick=()=>openScoreMore();
+  bottom.append(time,play,more);
+  scr.append(top,paper,rollWrap,bottom);stage.appendChild(scr);
+  requestAnimationFrame(()=>drawScoreRoll(0))}}
 let scoreRollTimer=null,scoreRollSrc=null;
 function chordAt(step){const pcs=[...new Set(sheetEvents.filter(e=>e.start<=step&&e.start+e.dur>step).map(e=>(e.midi+sheetTranspose)%12))];
  if(pcs.length<3)return"";const root=pcs.slice().sort((a,b)=>a-b)[0];
  return NOTE_NAMES[root]+(pcs.includes((root+3)%12)&&!pcs.includes((root+4)%12)?"m":"")+(pcs.includes((root+9)%12)?"6":pcs.includes((root+10)%12)?"7":"")}
 function drawScoreRoll(step){const cv=document.getElementById("scoreRoll");if(!cv)return;
- const dpr=window.devicePixelRatio||1,W=cv.clientWidth||700,H=300;
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth||700,H=cv.clientHeight||300;
  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
  const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
  c.fillStyle="#000";c.fillRect(0,0,W,H);
@@ -1297,8 +1320,8 @@ function drawScoreRoll(step){const cv=document.getElementById("scoreRoll");if(!c
 function playScoreRoll(btn){ensureCtx();
  if(scoreRollTimer){clearInterval(scoreRollTimer);scoreRollTimer=null;
   if(scoreRollSrc){try{scoreRollSrc.stop()}catch(e){}scoreRollSrc=null}
-  btn.textContent="▶ Play Score + Roll";drawScoreRoll(0);return}
- btn.textContent="⏸ Pause";
+  btn.textContent="▶";drawScoreRoll(0);return}
+ btn.textContent="❚❚";
  const total=Math.max(...sheetEvents.map(e=>e.start+e.dur),1),t0=actx.currentTime+0.1;
  if(sheetAudioMode==="recording"&&sheetBuf){scoreRollSrc=actx.createBufferSource();
   scoreRollSrc.buffer=sheetBuf;scoreRollSrc.playbackRate.value=sheetSpeed;
@@ -1306,8 +1329,34 @@ function playScoreRoll(btn){ensureCtx();
  else sheetEvents.forEach(e=>{const when=t0+e.start*stepDur()/sheetSpeed;
   setTimeout(()=>{if(scoreRollTimer)noteOn(e.midi+sheetTranspose)},Math.max(0,(when-actx.currentTime)*1000))});
  scoreRollTimer=setInterval(()=>{const step=(actx.currentTime-t0)*sheetSpeed/stepDur();
-  if(step>total){clearInterval(scoreRollTimer);scoreRollTimer=null;btn.textContent="▶ Play Score + Roll";drawScoreRoll(0);return}
+  if(step>total){clearInterval(scoreRollTimer);scoreRollTimer=null;btn.textContent="▶";drawScoreRoll(0);return}
   drawScoreRoll(Math.max(0,step))},40)}
+function openScoreMore(){sheet("More",card=>{
+ const rows=[
+  [sheetAudioMode==="score"?"🎵 Score audio (tap for recording)":"🎙️ Recording audio (tap for score)",
+   ()=>{sheetAudioMode=sheetAudioMode==="score"?"recording":"score";render()}],
+  ["Key −  (transpose down)",()=>{sheetTranspose--;render()}],
+  ["Key +  (transpose up)",()=>{sheetTranspose++;render()}],
+  ["Speed: "+sheetSpeed+"×  (tap to change)",()=>{sheetSpeed=sheetSpeed>=1.5?0.5:sheetSpeed+0.25;render()}],
+  ["⬇ Download sheet music (PNG)",()=>{const url=URL.createObjectURL(new Blob([sheetSvg()],{type:"image/svg+xml"}));
+    const im=new Image();im.onload=()=>{const cv=document.createElement("canvas");
+     cv.width=im.width*2;cv.height=im.height*2;const c=cv.getContext("2d");
+     c.fillStyle="#fdfdf8";c.fillRect(0,0,cv.width,cv.height);c.drawImage(im,0,0,cv.width,cv.height);
+     cv.toBlob(b=>download(b,(sheetName||"sheet-music")+".png"),"image/png")};im.src=url}],
+  ["🖨 Print / PDF",()=>{const w=window.open("","_blank");
+    w.document.write("<title>"+(sheetName||"Sheet Music")+"</title><h1>"+(sheetName||"Sheet Music")+"</h1>"+sheetSvg());
+    w.document.close();setTimeout(()=>w.print(),400)}],
+  ["⬇ MIDI",()=>download(new Blob([eventsToMidi(sheetEvents,state.bpm)],{type:"audio/midi"}),"transcription.mid")],
+  ["⬇ MusicXML",()=>download(new Blob([eventsToMusicXML(sheetEvents,state.bpm,sheetName)],{type:"application/xml"}),"transcription.musicxml")],
+  ["📁 Upload another song",uploadForSheet],
+  ["Load into Piano Track",()=>{snapshot();
+    let idx=state.tracks.findIndex(t=>t.inst==="piano");if(idx<0){state.tracks.push(mkTrack("piano"));idx=state.tracks.length-1}
+    const tr=state.tracks[idx];tr.notes={};tr.name=sheetName||"Transcription";
+    sheetEvents.forEach(e=>{if(e.start<totalSteps())put(tr,e.start,[e.midi])});
+    state.sel=idx;save();screen="tracks";render()}]
+ ];
+ rows.forEach(([label,fn])=>{const b=el("button","bigBtn",label);
+  b.onclick=()=>{document.querySelector(".sheet")?.remove();fn()};card.appendChild(b)})})}
 function download(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 async function analyzeFile(file){ensureCtx();toast("Listening to "+file.name+" …");
  const buf=await actx.decodeAudioData(await file.arrayBuffer());
