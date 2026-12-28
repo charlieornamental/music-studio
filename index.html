@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v57</title>
+<title>Music Studio v58</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2360,7 +2360,7 @@ async function exportWav(){toast("Rendering your song to WAV…");
  a.href=URL.createObjectURL(wavBlob(buf));a.download="music-studio-song.wav";a.click();
  toast("WAV exported — check your downloads.")}
 if(location.hash.startsWith("#marked="))marked=new Set(location.hash.slice(8).split(",").map(Number).filter(n=>n>0));
-if(!load()){state.tracks=[];save()}
+if(!load()){state.tracks=[mkTrack("drums"),mkTrack("piano"),mkTrack("bass")];save()}
 if(state.sel>=state.tracks.length)state.sel=0;
 render();
 </script></body></html>
