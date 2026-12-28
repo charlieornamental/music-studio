@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v27</title>
+<title>Music Studio v28</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1171,7 +1171,7 @@ function renderSmartGuitar(stage){const def=FRET_DEF[fretKind];
  svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");
  svg.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none";
  wrap.appendChild(svg);
- const stringY=si=>38+si*11;
+ const stringY=si=>def.strings.length===4?30+si*16:38+si*11;
  const paths=def.strings.map((open,si)=>{
   const p=document.createElementNS(svgNS,"path");
   p.setAttribute("d",`M 0 ${stringY(si)} L 100 ${stringY(si)}`);
@@ -1197,7 +1197,7 @@ function renderSmartGuitar(stage){const def=FRET_DEF[fretKind];
    let lastString=-1;
    const strumAt=y=>{const r=wrap.getBoundingClientRect();
     const rel=(y-r.top)/r.height*100;
-    const si=Math.round((rel-38)/11);
+    const si=Math.round((rel-(def.strings.length===4?30:38))/(def.strings.length===4?16:11));
     if(si>=0&&si<def.strings.length&&si!==lastString){lastString=si;
      const notes=SMART_CHORDS[name];
      noteOn(notes[Math.min(si,notes.length-1)]);pluck(si)}};
@@ -1249,7 +1249,7 @@ function renderSmartGuitar(stage){const def=FRET_DEF[fretKind];
   const pat=patterns[autoplay]||patterns[1],stepMs=60000/state.bpm/2;
   pat.forEach((si,i)=>setTimeout(()=>{noteOn(notes[Math.min(si,notes.length-1)]);pluck(si)},i*stepMs))}}
 function renderFret(stage){const def=FRET_DEF[fretKind]||FRET_DEF.electric;
- if(fretKind==="electric"||fretKind==="acoustic"){renderSmartGuitar(stage);return}
+ if(fretKind==="electric"||fretKind==="acoustic"||fretKind==="bass"){guitarMode="notes";renderSmartGuitar(stage);return}
  const wrap=el("div","photoWrap");stage.appendChild(wrap);
  const photo=el("div","photo");photo.style.backgroundImage=`url(${def.img})`;wrap.appendChild(photo);
  const switcher=el("div");switcher.style.cssText="position:absolute;top:10px;left:10px;z-index:6;display:flex;gap:6px;flex-wrap:wrap";
