@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v73</title>
+<title>Music Studio v74</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2193,6 +2193,26 @@ async function renderLoopAudio(at){
  for(let i=0;i<128;i++){let mx=0;const a=Math.floor(i*ch.length/128),b=Math.floor((i+1)*ch.length/128);
   for(let j=a;j<b;j+=40)mx=Math.max(mx,Math.abs(ch[j]));peaks.push(Math.max(.06,mx))}
  at.peaks=peaks;at.notes={};at.drums={};return at}
+async const SCALES={
+ major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],harmonicMinor:[0,2,3,5,7,8,11],
+ melodicMinor:[0,2,3,5,7,9,11],majorPentatonic:[0,2,4,7,9],minorPentatonic:[0,3,5,7,10],
+ blues:[0,3,5,6,7,10],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],
+ lydian:[0,2,4,6,7,9,11],mixolydian:[0,2,4,5,7,9,10],locrian:[0,1,3,5,6,8,10],
+ diminished:[0,2,3,5,6,8,9,11],wholeTone:[0,2,4,6,8,10],chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],
+ phrygianDominant:[0,1,4,5,7,8,10],hungarianMinor:[0,2,3,6,7,8,11],
+ japanese:[0,1,5,7,8],egyptian:[0,2,5,7,10],bebop:[0,2,4,5,7,9,10,11]};
+function soloNotes(prompt,root){const p=prompt.toLowerCase();
+ let pool;
+ if(/guitar/.test(p))pool=[SCALES.minorPentatonic,SCALES.blues,SCALES.minor,SCALES.diminished,SCALES.harmonicMinor];
+ else if(/jazz/.test(p))pool=[SCALES.blues,SCALES.bebop,SCALES.dorian,SCALES.mixolydian,SCALES.diminished];
+ else pool=[SCALES.blues,SCALES.minorPentatonic,SCALES.majorPentatonic,SCALES.minor,SCALES.harmonicMinor,SCALES.diminished];
+ const notes=[];let deg=7;
+ for(let step=0;step<totalSteps();step++){
+  const scale=pool[Math.floor(step/16)%pool.length];
+  deg+=Math.floor(Math.random()*5)-2;deg=Math.max(0,Math.min(scale.length*2-1,deg));
+  const oct=Math.floor(deg/scale.length);
+  notes.push({step,midi:60+root+oct*12+scale[deg%scale.length]})}
+ return notes}
 async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const p=(prompt||"").toLowerCase();
  const bpmMatch=p.match(/(\d{2,3})\s*bpm/);if(bpmMatch)state.bpm=Math.max(50,Math.min(200,+bpmMatch[1]));
@@ -2339,7 +2359,10 @@ async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    if(at.notes[k].length>1)at.notes[k]=[at.notes[k][at.notes[k].length-1]]});
   return at});
  chosen=chosen.filter(Boolean);
- for(const at of chosen)if(at.builtin)await renderLoopAudio(at);
+ for(const at of chosen)if(at.builtin){
+  if(/solo/.test(p)&&at.inst!=="drums"&&at.inst!=="bass"){
+   at.notes={};soloNotes(prompt,0).forEach(n=>{at.notes[n.step]=[n.midi]})}
+  await renderLoopAudio(at)}
  if(!chosen.length){const fb=BUILTIN_LOOPS.find(l=>/drum/.test(l.tags));
   const at=newTrack("audio",fb.name);at.audio=true;at.builtin=fb;at.inst="drums";
   at.preset=realPreset("drums");at.peaks=Array(128).fill(.5);chosen=[at]}
