@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v71</title>
+<title>Music Studio v72</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2308,7 +2308,10 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    for(let rep=1;rep<4;rep++)for(let step=0;step<32;step++){
     if(at.notes[step])at.notes[rep*32+step]=[...at.notes[step]];
     if(at.drums[step])at.drums[rep*32+step]=[...at.drums[step]]}}
-  at.vol=tr.vol;at.pan=tr.pan;at.fx=tr.fx;return at});
+  at.vol=tr.vol;at.pan=tr.pan;at.fx=tr.fx;
+  if(!/chord/.test(p))Object.keys(at.notes).forEach(k=>{
+   if(at.notes[k].length>1)at.notes[k]=[at.notes[k][at.notes[k].length-1]]});
+  return at});
  chosen=chosen.filter(Boolean);
  if(!chosen.length){const fb=BUILTIN_LOOPS.find(l=>/drum/.test(l.tags));
   const at=newTrack("audio",fb.name);at.audio=true;at.builtin=fb;at.inst="drums";
