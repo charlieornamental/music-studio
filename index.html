@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v75</title>
+<title>Music Studio v76</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2221,6 +2221,28 @@ function rudimentFill(at,bar){const names=Object.keys(RUDIMENTS);
  const drums=["Snare","Tom","Hat"];
  pat.forEach((hit,i)=>{if(hit){const step=bar*16+i;
   at.drums[step]=[...new Set([...(at.drums[step]||[]),drums[i%3]])]}})}
+/* music theory engine */
+const THEORY={
+ keys:{C:0,"C#":1,Db:1,D:2,Eb:3,E:4,F:5,"F#":6,Gb:6,G:7,Ab:8,A:9,Bb:10,B:11},
+ progressions:{
+  jazz:[[2,"m7"],[5,"7"],[0,"maj7"],[9,"m7"]],
+  blues:[[0,"7"],[5,"7"],[0,"7"],[7,"7"]],
+  pop:[[0,"maj"],[7,"maj"],[9,"m"],[5,"maj"]],
+  rock:[[0,"5"],[3,"5"],[5,"5"],[0,"5"]],
+  metal:[[0,"5"],[0,"5"],[6,"5"],[5,"5"]],
+  classical:[[0,"maj"],[5,"maj"],[7,"maj"],[0,"maj"]],
+  funk:[[0,"m7"],[0,"m7"],[3,"m7"],[5,"7"]],
+  soul:[[0,"maj7"],[9,"m7"],[2,"m7"],[7,"7"]]},
+ chordTones:{maj:[0,4,7],m:[0,3,7],"7":[0,4,7,10],maj7:[0,4,7,11],
+  m7:[0,3,7,10],"5":[0,7],dim:[0,3,6],aug:[0,4,8],sus4:[0,5,7]},
+ scaleForChord:{maj:"major",m:"minor","7":"mixolydian",maj7:"lydian",m7:"dorian"}};
+function theoryChords(prompt){const p=prompt.toLowerCase();
+ const genre=Object.keys(THEORY.progressions).find(g=>p.includes(g))||"pop";
+ const keyM=p.match(/key of ([a-g][#b]?)/i);
+ const root=keyM?THEORY.keys[keyM[1][0].toUpperCase()+(keyM[1][1]||"")]||0:0;
+ return THEORY.progressions[genre].map(([deg,qual])=>({
+  root:(root+deg)%12,tones:THEORY.chordTones[qual],
+  scale:THEORY.scaleForChord[qual]||"blues"}))}
 const SCALES={
  major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],harmonicMinor:[0,2,3,5,7,8,11],
  melodicMinor:[0,2,3,5,7,9,11],majorPentatonic:[0,2,4,7,9],minorPentatonic:[0,3,5,7,10],
@@ -2389,7 +2411,11 @@ async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  chosen=chosen.filter(Boolean);
  for(const at of chosen)if(at.builtin){
   if(/solo/.test(p)&&at.inst!=="drums"&&at.inst!=="bass"){
-   at.notes={};soloNotes(prompt,0).forEach(n=>{at.notes[n.step]=[n.midi]})}
+   at.notes={};const chords=theoryChords(prompt);
+   soloNotes(prompt,0).forEach(n=>{const ch=chords[Math.floor(n.step/16)%chords.length];
+    const scale=SCALES[ch.scale]||SCALES.blues;
+    const deg=Math.abs(n.midi)%scale.length;
+    at.notes[n.step]=[60+ch.root+scale[deg]+12]})}
   if(at.inst==="drums")for(let bar=3;bar<state.bars;bar+=4)rudimentFill(at,bar);
   await renderLoopAudio(at)}
  if(!chosen.length){const fb=BUILTIN_LOOPS.find(l=>/drum/.test(l.tags));
