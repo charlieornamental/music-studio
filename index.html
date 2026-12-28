@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v77</title>
+<title>Music Studio v78</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2252,18 +2252,21 @@ const SCALES={
  phrygianDominant:[0,1,4,5,7,8,10],hungarianMinor:[0,2,3,6,7,8,11],
  japanese:[0,1,5,7,8],egyptian:[0,2,5,7,10],bebop:[0,2,4,5,7,9,10,11]};
 function soloNotes(prompt,root){const p=prompt.toLowerCase();
- let pool;
- if(/guitar/.test(p))pool=[SCALES.minorPentatonic,SCALES.blues,SCALES.minor,SCALES.diminished,SCALES.harmonicMinor];
- else if(/jazz/.test(p))pool=[SCALES.blues,SCALES.bebop,SCALES.dorian,SCALES.mixolydian,SCALES.diminished];
- else pool=[SCALES.blues,SCALES.minorPentatonic,SCALES.majorPentatonic,SCALES.minor,SCALES.harmonicMinor,SCALES.diminished];
- const notes=[];let deg=7;
- for(let step=0;step<totalSteps();step++){
-  if(step%16>=12&&Math.random()<.7)continue;
-  if(Math.random()<.25)continue;
-  const scale=pool[Math.floor(step/16)%pool.length];
-  deg+=Math.floor(Math.random()*5)-2;deg=Math.max(0,Math.min(scale.length*2-1,deg));
-  const oct=Math.floor(deg/scale.length);
-  notes.push({step,midi:60+root+oct*12+scale[deg%scale.length]})}
+ const chords=theoryChords(prompt);
+ const notes=[];
+ for(let bar=0;bar<state.bars;bar++){
+  const ch=chords[bar%chords.length];
+  const scaleName=/guitar/.test(p)?"minorPentatonic":/jazz/.test(p)?ch.scale:"blues";
+  const scale=SCALES[scaleName]||SCALES.blues;
+  const phrase=[0,2,4,7,4,2];
+  const startStep=bar*16+(bar%2?2:0);
+  phrase.forEach((deg,i)=>{
+   if(i===5&&bar%2===0)return;
+   const step=startStep+i*2;
+   if(step<totalSteps())notes.push({step,midi:60+ch.root+scale[deg%scale.length]+(deg>=scale.length?12:0)})});
+  if(bar%4===3){const run=[7,6,5,4];
+   run.forEach((deg,i)=>{const step=bar*16+12+i;
+    if(step<totalSteps())notes.push({step,midi:72+ch.root+scale[deg%scale.length]})})}}
  return notes}
 async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const p=(prompt||"").toLowerCase();
@@ -2418,7 +2421,7 @@ async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
     const scale=SCALES[ch.scale]||SCALES.blues;
     const deg=Math.abs(n.midi)%scale.length;
     at.notes[n.step]=[60+ch.root+scale[deg]+12]})}
-  if(at.inst==="drums")for(let bar=3;bar<state.bars;bar+=4)rudimentFill(at,bar);
+  if(at.inst==="drums"&&/solo/.test(p))rudimentFill(at,state.bars-1);
   await renderLoopAudio(at)}
  if(!chosen.length){const fb=BUILTIN_LOOPS.find(l=>/drum/.test(l.tags));
   const at=newTrack("audio",fb.name);at.audio=true;at.builtin=fb;at.inst="drums";
