@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v40</title>
+<title>Music Studio v41</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1907,28 +1907,16 @@ function showArranger(){sheet("✨ Arrange from Prompt",card=>{
  const examples=["jazz metal heavy guitar sax 122 bpm dark","funk bass groove horns 100 bpm","slow blues guitar piano 72 bpm sad","pop piano strings happy 118 bpm","rock drums electric guitar 140 bpm"];
  examples.forEach(ex=>{const b=el("button","bigBtn",ex);
   b.onclick=()=>{inp.value=ex};card.appendChild(b)});
- const searchB=el("button","bigBtn","🔎 Search Similar Songs");
- const results=el("div");results.style.marginTop="10px";
- searchB.onclick=async()=>{const q=inp.value.trim();if(!q){toast("Type a prompt first, then search.");return}
-  results.innerHTML="<p style='color:#c9c9d1'>Searching songs like “"+q+"”…</p>";
-  try{const r=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+"&entity=song&limit=12");
-   const data=await r.json();results.innerHTML="";
-   if(!data.results.length){results.innerHTML="<p style='color:#c9c9d1'>No similar songs found. Try different words.</p>";return}
-   const head=el("p",null,"Similar songs — tap one and we create an original multitrack in that style with our own instruments:");
-   head.style.cssText="color:#c9c9d1;line-height:1.5";results.appendChild(head);
-   data.results.forEach(song=>{const row=el("button","bigBtn");
-    row.style.cssText="display:flex;align-items:center;gap:12px;text-align:left";
-    row.innerHTML=(song.artworkUrl60?`<img src="${song.artworkUrl60}" style="width:46px;height:46px;border-radius:8px">`:"🎵")+
-     `<span style="flex:1"><b>${song.trackName}</b><br><small style="color:#9a9aa4">${song.artistName} · ${song.primaryGenreName||""}</small></span><span style="color:#0a84ff;font-weight:800">Create ›</span>`;
-    row.onclick=()=>{document.querySelector(".sheet").remove();
-     const style=(song.primaryGenreName||"")+" "+q+" inspired by "+song.trackName+" "+song.artistName;
-     arrangeFromPrompt(style);
-     toast("Created an original arrangement in the style of "+song.trackName+" — our instruments, not their recording.")};
-    results.appendChild(row)})}
-  catch(e){results.innerHTML="<p style='color:#ff9f0a'>Search could not reach the music catalog. Check internet, or tap Arrange It.</p>"}};
- card.append(searchB,results);
  const go=el("button","bigBtn primary","✨ Arrange It");
- go.onclick=()=>{document.querySelector(".sheet").remove();arrangeFromPrompt(inp.value)};
+ go.onclick=async()=>{const q=inp.value;go.textContent="✨ Creating…";go.disabled=true;
+  let style=q;
+  try{const r=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+"&entity=song&limit=8");
+   const data=await r.json();
+   if(data.results&&data.results.length){
+    const genres=[...new Set(data.results.map(x=>x.primaryGenreName).filter(Boolean))].join(" ");
+    style=genres+" "+q+" "+data.results.slice(0,3).map(x=>x.trackName+" "+x.artistName).join(" ")}}
+  catch(e){}
+  document.querySelector(".sheet")?.remove();arrangeFromPrompt(style)};
  card.appendChild(go)})}
 function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const p=(prompt||"").toLowerCase();
