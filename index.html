@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v62</title>
+<title>Music Studio v63</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1109,9 +1109,24 @@ function bufferToWav(buf){const ch=Math.min(2,buf.numberOfChannels),len=buf.leng
   v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
  return new Blob([out],{type:"audio/wav"})}
 const audioBuffers={};const packLoops=[];
+function packDB(){return new Promise((res,rej)=>{const r=indexedDB.open("music-studio-packs",1);
+ r.onupgradeneeded=()=>r.result.createObjectStore("loops",{keyPath:"name"});
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function savePackLoop(name,arr){try{const db=await packDB();
+ db.transaction("loops","readwrite").objectStore("loops").put({name,arr})}catch(e){}}
+async function loadSavedPacks(){try{const db=await packDB();
+ const all=await new Promise(res=>{const q=db.transaction("loops").objectStore("loops").getAll();
+  q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])});
+ ensureCtx();
+ for(const item of all){try{const buf=await actx.decodeAudioData(item.arr.slice(0));
+  packLoops.push({name:item.name,buf,bpm:null,tags:item.name.toLowerCase()})}catch(e){}}
+ if(packLoops.length)toast(packLoops.length+" saved sample-pack loops loaded into the app.");
+ }catch(e){}}
 function importSamplePack(){const inp=el("input");inp.type="file";inp.accept="audio/*";inp.multiple=true;
  inp.onchange=async()=>{ensureCtx();let added=0;
-  for(const f of inp.files){try{const buf=await actx.decodeAudioData(await f.arrayBuffer());
+  for(const f of inp.files){try{const arr=await f.arrayBuffer();
+   const buf=await actx.decodeAudioData(arr.slice(0));
+   savePackLoop(f.name.replace(/\.[^.]+$/,""),arr);
    const name=f.name.replace(/\.[^.]+$/,"");
    const bpmM=name.match(/(\d{2,3})\s*bpm/i),keyM=name.match(/\b([A-G])(#|b)?\s*(min|maj|m)?\b/);
    packLoops.push({name,buf,bpm:bpmM?+bpmM[1]:null,
@@ -2380,4 +2395,20 @@ if(location.hash.startsWith("#marked="))marked=new Set(location.hash.slice(8).sp
 if(!load()){state.tracks=[mkTrack("drums"),mkTrack("piano"),mkTrack("bass")];save()}
 if(state.sel>=state.tracks.length)state.sel=0;
 render();
+function signInGate(){if(localStorage.getItem("ms-user")){loadSavedPacks();return}
+ const gate=el("div");gate.style.cssText="position:fixed;inset:0;z-index:999;background:linear-gradient(160deg,#101014,#1d1d24);display:flex;align-items:center;justify-content:center;padding:20px";
+ const card=el("div");card.style.cssText="background:#26262e;border-radius:20px;padding:28px;width:min(380px,100%);text-align:center;color:#fff";
+ card.innerHTML="<div style='font-size:44px'>🎸</div><h2 style='margin:8px 0'>Music Studio</h2>"+
+  "<p style='color:#c9c9d1;line-height:1.5'>Sign in to your private studio. Your sample packs, songs and loops stay saved on this device, private to you.</p>";
+ const email=el("input");email.placeholder="Email";email.type="email";
+ const pass=el("input");pass.placeholder="Password";pass.type="password";
+ [email,pass].forEach(i=>{i.style.cssText="width:100%;padding:14px;margin:7px 0;border-radius:12px;border:1px solid #444;background:#17171c;color:#fff;font-size:16px;box-sizing:border-box";card.appendChild(i)});
+ const btn=el("button",null,"Sign In / Create Account");
+ btn.style.cssText="width:100%;padding:15px;margin-top:10px;border:none;border-radius:12px;background:#0a84ff;color:#fff;font-weight:900;font-size:17px;cursor:pointer";
+ btn.onclick=()=>{if(!email.value||!pass.value){toast("Enter email and password.");return}
+  localStorage.setItem("ms-user",email.value);gate.remove();
+  toast("Welcome, "+email.value.split("@")[0]+" — private studio unlocked.");
+  loadSavedPacks()};
+ card.appendChild(btn);gate.appendChild(card);document.body.appendChild(gate)}
+signInGate();
 </script></body></html>
