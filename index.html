@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v59</title>
+<title>Music Studio v60</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -731,7 +731,9 @@ function renderPhotoInstrument(stage){const tr=selTrack();const id=tr?tr.inst:"s
   pad.addEventListener("pointerdown",e=>{e.preventDefault();ensureCtx();
    pad.style.background="radial-gradient(circle,rgba(255,214,10,.95),rgba(255,140,0,.55))";
    pad.style.transform="scale(.94)";noteOn(midi);
-   setTimeout(()=>{pad.style.background="linear-gradient(180deg,rgba(255,190,80,.28),rgba(120,60,10,.38))";pad.style.transform=""},380)});
+   const rel=()=>{noteOff(midi);pad.style.background="linear-gradient(180deg,rgba(255,190,80,.28),rgba(120,60,10,.38))";pad.style.transform=""};
+   pad.addEventListener("pointerup",rel,{once:true});
+   pad.addEventListener("pointercancel",rel,{once:true})});
   row.appendChild(pad)});
  wrap.appendChild(row);
  const hint=el("div",null,id==="sax"?"Tap the sax keys to play.":id==="brass"?"Tap the valves to play.":id==="world"?"Tap the strings to play.":"Tap to sing the note.");
@@ -812,8 +814,7 @@ function renderSax(stage){
    noteOn(midi);
    const release=()=>{pearl.setAttribute("fill","url(#gold)");inner.setAttribute("fill","#f6f0e2");noteOff(midi)};
    g.addEventListener("pointerup",release,{once:true});
-   g.addEventListener("pointerleave",release,{once:true});
-   setTimeout(release,900)})});
+   g.addEventListener("pointercancel",release,{once:true})});
  const hint=el("div",null,"Tap the labeled sax keys — black & gold, like your diagram. Notes stop when you let go.");
  hint.style.cssText="position:absolute;left:16px;bottom:12px;z-index:6;font-weight:700;text-shadow:0 1px 4px #000";
  wrap.appendChild(hint)}
