@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v42</title>
+<title>Music Studio v43</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1918,6 +1918,7 @@ function showArranger(){sheet("✨ Arrange from Prompt",card=>{
   catch(e){}
   document.querySelector(".sheet")?.remove();arrangeFromPrompt(style)};
  card.appendChild(go)})}
+function seed0(str){return [...(str||"")].reduce((a,c)=>a+c.charCodeAt(0),7)}
 function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const p=(prompt||"").toLowerCase();
  const bpmMatch=p.match(/(\d{2,3})\s*bpm/);if(bpmMatch)state.bpm=Math.max(50,Math.min(200,+bpmMatch[1]));
@@ -1930,7 +1931,13 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const keyMatch=p.match(/\bkey of ([a-g])\b|\bin ([a-g]) (major|minor)\b/);
  const root=keyMatch?keyNames[keyMatch[1]||keyMatch[2]]:(minor?9:0);
  const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
- const prog=minor?[[0,3,7],[ -4,0,3],[-2,2,5],[-7,-3,0]]:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]];
+ const PROGS_MINOR=[[[0,3,7],[-4,0,3],[-2,2,5],[-7,-3,0]],
+  [[0,3,7],[3,7,10],[8,12,15],[10,14,17]],
+  [[0,3,7,10],[5,8,12],[3,7,10],[7,11,14]]];
+ const PROGS_MAJOR=[[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]],
+  [[0,4,7],[9,12,16],[5,9,12],[7,11,14]],
+  [[2,5,9],[7,11,14],[0,4,7],[9,12,16]]];
+ const prog=(minor?PROGS_MINOR:PROGS_MAJOR)[Math.abs(seed0(prompt))%3];
  const jazz=/jazz/.test(p),metal=/metal|heavy|rock/.test(p),funk=/funk/.test(p),blues=/blues/.test(p);
  state.bars=8;
  const mk=(inst,name,presetName)=>{const tr=mkTrack(inst);tr.name=name;
