@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v28</title>
+<title>Music Studio v29</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1723,6 +1723,73 @@ function sheet(title,build){const ov=el("div","sheet");const card=el("div","shee
  card.append(done,el("h3",null,title));build(card,()=>ov.remove());ov.appendChild(card);
  ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
 function setRow(card,label,control){const r=el("div","setRow");r.append(el("span",null,label),el("div","sp"));if(control)r.appendChild(control);card.appendChild(r);return r}
+function showArranger(){sheet("✨ Arrange from Prompt",card=>{
+ const inp=el("input");inp.placeholder="e.g. jazz metal, heavy guitar, sax solo, 122 BPM, dark";
+ inp.style.cssText="width:100%;padding:13px;border-radius:11px;border:1px solid #444;background:#1c1c22;color:#fff;font-size:16px;margin-bottom:10px";
+ card.appendChild(inp);
+ const info=el("p",null,"Uses the real sampled instruments already in the app — drums, bass, guitar/piano chords and a melody line — arranged into your multitracks from your words. Genre, mood, tempo, key and instruments in the prompt steer it. It is an arranger, not a Suno-style audio model: every note is a live sample you can edit after.");
+ info.style.cssText="color:#c9c9d1;line-height:1.5";card.appendChild(info);
+ const examples=["jazz metal heavy guitar sax 122 bpm dark","funk bass groove horns 100 bpm","slow blues guitar piano 72 bpm sad","pop piano strings happy 118 bpm","rock drums electric guitar 140 bpm"];
+ examples.forEach(ex=>{const b=el("button","bigBtn",ex);
+  b.onclick=()=>{inp.value=ex};card.appendChild(b)});
+ const go=el("button","bigBtn primary","✨ Arrange It");
+ go.onclick=()=>{document.querySelector(".sheet").remove();arrangeFromPrompt(inp.value)};
+ card.appendChild(go)})}
+function arrangeFromPrompt(prompt){ensureCtx();snapshot();
+ const p=(prompt||"").toLowerCase();
+ const bpmMatch=p.match(/(\d{2,3})\s*bpm/);if(bpmMatch)state.bpm=Math.max(50,Math.min(200,+bpmMatch[1]));
+ else if(/slow|sad|ballad/.test(p))state.bpm=74;
+ else if(/funk/.test(p))state.bpm=102;
+ else if(/metal|rock|fast|heavy/.test(p))state.bpm=132;
+ else if(/jazz/.test(p))state.bpm=116;
+ const minor=/dark|sad|metal|blues|minor/.test(p);
+ const keyNames={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+ const keyMatch=p.match(/\bkey of ([a-g])\b|\bin ([a-g]) (major|minor)\b/);
+ const root=keyMatch?keyNames[keyMatch[1]||keyMatch[2]]:(minor?9:0);
+ const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+ const prog=minor?[[0,3,7],[ -4,0,3],[-2,2,5],[-7,-3,0]]:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]];
+ const jazz=/jazz/.test(p),metal=/metal|heavy|rock/.test(p),funk=/funk/.test(p),blues=/blues/.test(p);
+ state.bars=8;
+ const mk=(inst,name,presetName)=>{const tr=mkTrack(inst);tr.name=name;
+  const pr=allPresets().find(x=>x.name===presetName);if(pr)tr.preset=pr;return tr};
+ const drums=mk("drums","Drums","Acoustic Kit");
+ const bass=mk("bass","Bass","Sampled Electric Bass");
+ const chords=mk(metal?"amp":"piano",metal?"Heavy Guitar":"Chords",
+  metal?"Sampled Electric Guitar":"Sampled Grand Piano");
+ const leadInst=/sax/.test(p)?"sax":/horn|trumpet/.test(p)?"brass":/string|violin/.test(p)?"strings":/guitar/.test(p)?"amp":"piano";
+ const lead=mk(leadInst,"Melody",leadInst==="sax"?"Sampled Saxophone":
+  leadInst==="brass"?"Sampled Trumpet":leadInst==="strings"?"Sampled Violin":
+  leadInst==="amp"?"Sampled Electric Guitar":"Sampled Grand Piano");
+ const pad=mk("strings","Strings","Sampled Violin");
+ let seed=[...p].reduce((a,c)=>a+c.charCodeAt(0),7);
+ const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ for(let bar=0;bar<8;bar++){const chord=prog[bar%4].map(n=>60+root+n);
+  const bassRoot=36+root+prog[bar%4][0];
+  for(let s=0;s<16;s++){const step=bar*16+s;
+   /* drums */
+   if(metal){if(s%2===0)(drums.drums[step]=drums.drums[step]||[]).push("Kick");
+    if(s===4||s===12)(drums.drums[step]=drums.drums[step]||[]).push("Snare");
+    (drums.drums[step]=drums.drums[step]||[]).push(s%4===2?"Crash":"Hat")}
+   else if(funk){if([0,3,6,10].includes(s))(drums.drums[step]=drums.drums[step]||[]).push("Kick");
+    if(s===4||s===12)(drums.drums[step]=drums.drums[step]||[]).push("Snare");
+    if(s%2===0)(drums.drums[step]=drums.drums[step]||[]).push("Hat")}
+   else{if(s===0||s===8)(drums.drums[step]=drums.drums[step]||[]).push("Kick");
+    if(s===4||s===12)(drums.drums[step]=drums.drums[step]||[]).push("Snare");
+    if(jazz?(s%4===0||s%4===3):s%2===0)(drums.drums[step]=drums.drums[step]||[]).push("Hat")}
+   /* bass */
+   if(funk?(s%2===0&&rnd()>.25):(s%4===0||(metal&&s%2===0)))
+    put(bass,step,[bassRoot+(funk&&s===14?7:0)]);
+   /* chords */
+   if(metal?(s%4===0):(s===0||s===8||(jazz&&s===11)))put(chords,step,chord);
+   if(s===0)put(pad,step,chord.map(n=>n+12));
+   /* melody */
+   if(s%2===0&&rnd()>(jazz?.35:.5)){
+    const deg=scale[Math.floor(rnd()*scale.length)];
+    put(lead,step,[72+root+deg+(rnd()>.8?12:0)])}}}
+ state.tracks=[drums,bass,chords,pad,lead];state.sel=4;curBar=0;save();
+ screen="tracks";render();
+ toast("Arranged from your prompt at "+state.bpm+" BPM — press ▶. Every track is editable.");
+ if(!playing)play()}
 function showMainMenu(){sheet("Music Studio",card=>{
  [["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
@@ -1730,6 +1797,7 @@ function showMainMenu(){sheet("Music Studio",card=>{
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
   ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
+  ["✨ Arrange Song from Prompt (live samples)",()=>{showArranger()}],
   ["🤖 AI Song Generator (free, like Suno)",()=>{showAiSongs()}],
   ["🎙️ Sample Individual Notes",()=>{showNoteSampler()}],
   ["🎛️ Sampler (16 pads)",()=>{selectInstrument("sampler","sampler")}],
