@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v84</title>
+<title>Music Studio v85</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -294,6 +294,7 @@ const CARDS=[
 {id:"sheetmusic",title:"SHEET MUSIC",desc:"Turn any song into sheet music. Hear playback, follow the falling notes, download the score.",ico:"🎼",subs:[["🎼","Song to Sheet","sheet"],["📁","Upload Song","sheet"],["⬇","Download Score","sheet"],["•••","More","sheet"]]},
 {id:"aicreator",title:"AI SONG CREATOR",desc:"Type a prompt and a full multitrack song is arranged automatically from our own sampled instruments.",ico:"✨",subs:[["✨","Arrange from Prompt","arrange"],["🎸","Jazz Metal","arrange"],["🥁","Funk Groove","arrange"],["•••","More Sounds","library"]]},
 {id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your GarageBand song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
+{id:"samplelib",title:"SAMPLE LIBRARY",desc:"Audio files, full songs, loops and MIDI in instrument folders. Drag loops into your song.",ico:"📦",subs:[["📦","Audio + MIDI","samplelib"],["🔁","Drag Loops","looplib"],["🎹","Instrument Folders","samplelib"],["•••","More","samplelib"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Download additional sounds, loops, and instruments.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
 const cardOf=id=>CARDS.find(c=>c.id===id);
 /* ===== state ===== */
@@ -501,11 +502,12 @@ function renderBrowser(){const w=el("div","browser");
  const top=el("div","browTop");const back=el("button","back","‹ Back");back.onclick=()=>{screen="tracks";render()};
  top.appendChild(back);top.appendChild(segBar());w.appendChild(top);
  const cards=el("div","cards");
- const ORDER=["piano","sheetmusic","aicreator","drums","amp","recorder","strings","bass","guitar","world","drummer","external","library","synth","sax","brass","sampler","choir"];
+ const ORDER=["piano","samplelib","sheetmusic","aicreator","drums","amp","recorder","strings","bass","guitar","world","drummer","external","library","synth","sax","brass","sampler","choir"];
  const ordered=ORDER.map(id=>cardOf(id)).filter(Boolean);
  ordered.forEach((c,i)=>{const card=el("div","card");
   const main=el("div","cardMain",`<div class="cardArt">${cardArt(c.id)}</div><div><h1>${c.title}</h1><p>${c.desc}</p></div>`);
-  main.onclick=()=>{if(c.id==="sheetmusic"){screen="sheet";render()}
+  main.onclick=()=>{if(c.id==="samplelib"){showSampleLibrary()}
+   else if(c.id==="sheetmusic"){screen="sheet";render()}
    else if(c.id==="aicreator"){showArranger()}
    else selectInstrument(c.id,c.id==="library"?"library":c.id==="drummer"?"drummer":undefined)};
   card.appendChild(main);
@@ -625,7 +627,7 @@ async function playSampledDrum(kit,name,t,vol,dest){
   const g=actx.createGain();g.gain.value=vol;src.connect(g);g.connect(dest||master);src.start(Math.max(t,actx.currentTime));return true}catch(e){return false}}
 
 
-const PHOTOS={sheetmusic:"img/card-keys.jpg",aicreator:"img/synth.jpg",piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
+const PHOTOS={samplelib:"img/sampler.jpg",sheetmusic:"img/card-keys.jpg",aicreator:"img/synth.jpg",piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
 const PHOTO_POS={world:"38% 50%",recorder:"94% 50%",choir:"94% 50%"};
 function cardArt(id){if(PHOTOS[id])return `<img src="${PHOTOS[id]}" alt="" style="width:100%;max-width:340px;aspect-ratio:1.5;object-fit:cover;object-position:${PHOTO_POS[id]||"50% 50%"};border-radius:6px;mix-blend-mode:screen">`;return ART[id]||ART.library}
 let combo=0,comboTimer=null;
@@ -1924,8 +1926,21 @@ function showNoteSampler(){ensureCtx();sheet("🎙️ Sample Individual Notes",c
 
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody",sheetBuf=null,sheetTranspose=0,sheetSpeed=1,sheetAudioMode="score";
-async function uploadSheetPhoto(){const inp=el("input");inp.type="file";inp.accept="image/*";
- inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+async function uploadSheetPhoto(){const inp=el("input");inp.type="file";inp.accept="image/*,application/pdf,.pdf";
+ inp.onchange=async()=>{let f=inp.files[0];if(!f)return;
+  if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){
+   toast("Reading PDF sheet music…");
+   try{if(!window.pdfjsLib)await new Promise((res,rej)=>{const sc=el("script");
+     sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+     sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+    const page=await pdf.getPage(1);const vp=page.getViewport({scale:2});
+    const cv=el("canvas");cv.width=vp.width;cv.height=vp.height;
+    await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+    f=await new Promise(r=>cv.toBlob(r,"image/png"));
+    toast("PDF page 1 rendered — reading notes…")}
+   catch(e){toast("Could not read that PDF");return}}
   toast("Reading sheet music — OCR + note detection…");
   const img=new Image();img.src=URL.createObjectURL(f);
   await new Promise(r=>img.onload=r);
@@ -2102,7 +2117,7 @@ function quantizeTrack(){const tr=state.tracks[state.sel];if(!tr){toast("Select 
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
- const demo=el("button",null,"📷 Upload Sheet Music Photo");demo.onclick=uploadSheetPhoto;
+ const demo=el("button",null,"📷 Upload Sheet Music Photo / PDF");demo.onclick=uploadSheetPhoto;
  const mode=el("select");[["melody","Melody / single instrument"],["poly","Piano / chords (poly)"]].forEach(([v,l])=>{
   const o=el("option",null,l);o.value=v;if(v===sheetMode)o.selected=true;mode.appendChild(o)});
  mode.onchange=()=>sheetMode=mode.value;
