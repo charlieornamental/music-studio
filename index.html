@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v45</title>
+<title>Music Studio v46</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1991,7 +1991,30 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  fxSet(chords,{reverb:wet,chorus:metal?.15:.4,drive:metal?.8:0,delay:jazz?.3:.15,width:.55},.8,-.18);
  fxSet(pad,{reverb:Math.min(1,wet+.25),chorus:.65,width:.85,filter:.6},.5,.22);
  fxSet(lead,{reverb:wet+.1,delay:/echo|dub/.test(p)?.6:.32,chorus:.2,width:.35},.95,.08);
- state.tracks=[drums,bass,chords,pad,lead];state.sel=4;curBar=0;save();
+ /* only instruments typed in the prompt */
+ const typed={
+  drums:/drum|beat|percussion/.test(p),bass:/bass/.test(p),
+  guitar:/guitar/.test(p),piano:/piano|keys|keyboard/.test(p),
+  sax:/sax/.test(p),horns:/horn|trumpet|brass/.test(p),
+  strings:/string|violin|orchestra/.test(p),choir:/choir|voice|vocal/.test(p),
+  organ:/organ/.test(p),flute:/flute/.test(p)};
+ const anyTyped=Object.values(typed).some(Boolean);
+ let chosen=[drums,bass,chords,pad,lead];
+ if(anyTyped){chosen=[];
+  if(typed.drums)chosen.push(drums);
+  if(typed.bass)chosen.push(bass);
+  if(typed.guitar||typed.piano||typed.organ){chords.inst=typed.guitar?"amp":typed.organ?"organ":"piano";
+   chords.name=typed.guitar?"Guitar":typed.organ?"Organ":"Piano";
+   const pr=allPresets().find(x=>x.name===(typed.guitar?"Sampled Electric Guitar":typed.organ?"Sampled Organ":"Sampled Grand Piano"));
+   if(pr)chords.preset=pr;chosen.push(chords)}
+  if(typed.strings)chosen.push(pad);
+  if(typed.sax||typed.horns||typed.flute||typed.choir){
+   lead.inst=typed.sax?"sax":typed.horns?"brass":typed.choir?"choir":"world";
+   lead.name=typed.sax?"Saxophone":typed.horns?"Horns":typed.choir?"Choir":"Flute";
+   const pr=allPresets().find(x=>x.name===(typed.sax?"Sampled Saxophone":typed.horns?"Sampled Trumpet":typed.choir?"Choir Aahs (Fluid)":"Sampled Flute"));
+   if(pr)lead.preset=pr;chosen.push(lead)}
+  if(!chosen.length)chosen=[lead]}
+ state.tracks=chosen;state.sel=chosen.length-1;curBar=0;save();
  screen="tracks";render();
  toast("Arranged at "+state.bpm+" BPM with auto EQ, reverb and effects mixed in. Every track is editable.");
  if(!playing)play()}
