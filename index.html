@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v61</title>
+<title>Music Studio v62</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -829,6 +829,10 @@ function renderKeys(stage){const tr=selTrack();
  sus.onclick=()=>{sustainOn=!sustainOn;render()};
  const gli=el("button",null,"Glissando");gli.style.cssText=`font-family:"Snell Roundhand","Brush Script MT",cursive;font-size:22px;padding:6px 26px;border-radius:8px;background:linear-gradient(180deg,#3d3d45,#26262d);border:1px solid rgba(0,0,0,.7);color:#f0e6d4`;
  gli.title="Slide across the keys";
+ let scrollMode=false;
+ gli.onclick=()=>{scrollMode=!scrollMode;gli.textContent=scrollMode?"Scroll":"Glissando";
+  photo.style.touchAction=scrollMode?"pan-x":"none";
+  toast(scrollMode?"Scroll mode: swipe fast through octaves":"Glissando mode: slide across keys to play")};
  const next=el("button",null,"›");next.style.cssText="color:#d8b48f;font-size:30px;font-weight:300;padding:0 6px";
  next.onclick=()=>{octave=Math.min(7,octave+1);render()};
  strip.append(prev,sus,gli,next);wrap.appendChild(strip);
