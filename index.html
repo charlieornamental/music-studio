@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v60</title>
+<title>Music Studio v61</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -867,12 +867,18 @@ function renderKeys(stage){const tr=selTrack();
   const k=hitKey(e.clientX,e.clientY);if(k){pointers.set(e.pointerId,+k.dataset.midi);press(k)}});
  photo.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;
   const k=hitKey(e.clientX,e.clientY);const cur=pointers.get(e.pointerId);
-  if(k&&+k.dataset.midi!==cur){noteOff(cur);pointers.set(e.pointerId,+k.dataset.midi);press(k)}});
+  if(k&&+k.dataset.midi!==cur){noteOff(cur);
+   const z=photo.querySelector('[data-midi="'+cur+'"]');
+   if(z)z.style.background=[1,3,6,8,10].includes(cur%12)?"linear-gradient(180deg,#3a3a40,#0a0a0c 70%)":"linear-gradient(180deg,#f4f4f6,#ffffff 18%,#ececf0)";
+   pointers.set(e.pointerId,+k.dataset.midi);press(k)}});
  ["pointerup","pointercancel"].forEach(ev=>photo.addEventListener(ev,e=>{
   const cur=pointers.get(e.pointerId);
-  if(cur!=null&&![...pointers.entries()].some(([id,m])=>id!==e.pointerId&&m===cur))noteOff(cur);
-  pointers.delete(e.pointerId);
-  if(!pointers.size)renderKeysReset(photo)}))}
+  if(cur!=null&&![...pointers.entries()].some(([id,m])=>id!==e.pointerId&&m===cur)){
+   noteOff(cur);
+   const z=photo.querySelector('[data-midi="'+cur+'"]');
+   if(z){const isBlack=[1,3,6,8,10].includes(cur%12);
+    z.style.background=isBlack?"linear-gradient(180deg,#3a3a40,#0a0a0c 70%)":"linear-gradient(180deg,#f4f4f6,#ffffff 18%,#ececf0)"}}
+  pointers.delete(e.pointerId)}))}
 function renderKeysReset(photo){photo.querySelectorAll("[data-midi]").forEach(x=>{const isBlack=[1,3,6,8,10].includes(+x.dataset.midi%12);
  x.style.background=isBlack?"linear-gradient(180deg,#3a3a40,#0a0a0c 70%)":"linear-gradient(180deg,#f4f4f6,#ffffff 18%,#ececf0)"})}
 
