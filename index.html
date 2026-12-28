@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v51</title>
+<title>Music Studio v52</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1078,7 +1078,23 @@ function bufferToWav(buf){const ch=Math.min(2,buf.numberOfChannels),len=buf.leng
   const s=Math.max(-1,Math.min(1,buf.getChannelData(c)[i]));
   v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
  return new Blob([out],{type:"audio/wav"})}
-const audioBuffers={};
+const audioBuffers={};const packLoops=[];
+function importSamplePack(){const inp=el("input");inp.type="file";inp.accept="audio/*";inp.multiple=true;
+ inp.onchange=async()=>{ensureCtx();let added=0;
+  for(const f of inp.files){try{const buf=await actx.decodeAudioData(await f.arrayBuffer());
+   const name=f.name.replace(/\.[^.]+$/,"");
+   const bpmM=name.match(/(\d{2,3})\s*bpm/i),keyM=name.match(/\b([A-G])(#|b)?\s*(min|maj|m)?\b/);
+   packLoops.push({name,buf,bpm:bpmM?+bpmM[1]:null,
+    tags:name.toLowerCase()});added++}catch(e){}}
+  toast(added+" sample-pack loops loaded. The AI Song Creator will import matching loops when generating.");
+  save()};
+ inp.click()}
+function packLoopFor(prompt,role){const p=(prompt||"").toLowerCase();
+ const want=[role,...p.split(/[^a-z]+/)].filter(w=>w.length>2);
+ let best=null,bestScore=0;
+ packLoops.forEach(l=>{let score=0;want.forEach(w=>{if(l.tags.includes(w))score++});
+  if(score>bestScore){bestScore=score;best=l}});
+ return bestScore>0?best:null}
 function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*";
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;ensureCtx();
   try{const buf=await actx.decodeAudioData(await f.arrayBuffer());
@@ -2067,6 +2083,13 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    const pr=allPresets().find(x=>x.name===(typed.sax?"Sampled Saxophone":typed.horns?"Sampled Trumpet":typed.choir?"Choir Aahs (Fluid)":"Sampled Flute"));
    if(pr)lead.preset=pr;chosen.push(lead)}
   if(!chosen.length)chosen=[lead]}
+ chosen=chosen.map(tr=>{const role=tr.inst==="drums"?"drum":tr.inst==="bass"?"bass":
+   tr.inst==="sax"?"sax":tr.inst==="amp"?"guitar":tr.inst==="piano"?"piano":"loop";
+  const loop=packLoopFor(prompt,role);
+  if(!loop)return tr;
+  const at=newTrack("audio",loop.name);at.audio=true;at.audioDur=loop.buf.duration;
+  at.peaks=tr.peaks||Array(128).fill(.5);audioBuffers[at.id]=loop.buf;
+  at.vol=tr.vol;at.pan=tr.pan;at.fx=tr.fx;return at});
  state.tracks=chosen;state.sel=chosen.length-1;curBar=0;save();
  screen="tracks";render();
  toast("Arranged at "+state.bpm+" BPM with auto EQ, reverb and effects mixed in. Every track is editable.");
@@ -2165,7 +2188,7 @@ function showEq(tr){sheet("EQ — "+tr.name,card=>{
   b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
   card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
