@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v15</title>
+<title>Music Studio v16</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1110,7 +1110,8 @@ function showAiSongs(){sheet("🤖 AI Song Generator — free, like Suno",card=>
   ["🎹 MusicGen (Meta) — free, no account, 30s clips","https://huggingface.co/spaces/facebook/MusicGen"],
   ["🌊 Stable Audio — free plan, commercial licence","https://stableaudio.com"],
   ["🎤 Flow Music — free downloads","https://www.flowmusic.app"],
-  ["☀️ Suno — 50 free credits a day","https://suno.com"]];
+  ["☀️ Suno — 50 free credits a day","https://suno.com"],
+  ["🎧 Mureka — AI songs, stems, free tier","https://www.mureka.ai"]];
  sites.forEach(([label,url])=>{const b=el("button","bigBtn",label);
   b.onclick=async()=>{const prompt=inp.value.trim();
    if(prompt){try{await navigator.clipboard.writeText(prompt);toast("Prompt copied — paste it on the site.")}catch(e){}}
