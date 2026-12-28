@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v80</title>
+<title>Music Studio v81</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1998,7 +1998,7 @@ const SAMPLE_LIBRARY=[
  {name:"Origami",genre:"jazz electronic",src:"samples/origami.mp3",credit:"Origami by Scott Buckley www.scottbuckley.com.au (CC BY 4.0)"},
  {name:"Carefree",genre:"pop folk",src:"samples/carefree.mp3",credit:"Carefree Kevin MacLeod (incompetech.com) CC BY 4.0"}];
 const PRIVATE_PACKS=["LANDR Dusty Guitar (114)","LANDR Drums from Another Planet (186)","LANDR Jazzfeezy Vol.1 (174)","LANDR Psych-Funk-Wop (108)","LANDR 40 Best Free Piano (40)","LANDR Jazz Beat Maker (4)","LANDR Vocalfry (11)","Bluezone 6 packs","Noiiz 27 samples + 2 packs","Ghosthack 12 packs (emailed links)","YouTube Audio Library 8 tracks","NCS 2 tracks","Pixabay 4 tracks"];
-async function loadLibrarySample(item){ensureCtx();toast("Loading "+item.name+"…");
+async function loadLibrarySample(item,makeMidi){ensureCtx();toast("Loading "+item.name+"…");
  const r=await fetch(item.src);const arr=await r.arrayBuffer();
  const buf=await actx.decodeAudioData(arr.slice(0));
  const tr=newTrack("audio",item.name);tr.audio=true;tr.audioDur=buf.duration;audioBuffers[tr.id]=buf;
@@ -2007,12 +2007,28 @@ async function loadLibrarySample(item){ensureCtx();toast("Loading "+item.name+"�
   for(let j=a;j<b;j+=40)mx=Math.max(mx,Math.abs(ch[j]));peaks.push(Math.max(.06,mx))}
  tr.peaks=peaks;state.tracks.push(tr);
  savePackLoop(item.name,arr);
- toast(item.name+" added to multitrack. Credit: "+item.credit);
+ if(makeMidi){const mono=new Float32Array(buf.length);
+  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);
+   for(let i=0;i<buf.length;i++)mono[i]+=d[i]/buf.numberOfChannels}
+  const events=analyzeAudio(mono,buf.sampleRate,state.bpm,"melody");
+  const inst=classifyLoop(item.name,item.genre).inst;
+  const mt=mkTrack(inst==="drums"?"drums":"piano");
+  mt.name=item.name+" (MIDI · "+inst+" folder)";
+  events.forEach(ev=>{const step=ev.step%totalSteps();
+   mt.notes[step]=[...new Set([...(mt.notes[step]||[]),ev.midi])]});
+  state.tracks.push(mt)}
+ toast(item.name+" audio + MIDI added. Credit: "+item.credit);
  state.sel=state.tracks.length-1;save();screen="tracks";render()}
 function showSampleLibrary(){const m=el("div","sheetmenu");m.id="samplelib";
  m.innerHTML="<h3>📦 Sample Library</h3><p style='color:#aaa;font-size:13px'>Tap a sample to add it to multitrack. Credits stay with each track.</p>";
- SAMPLE_LIBRARY.forEach(it=>{const b=el("button","menubtn","▶ "+it.name+" · "+it.genre);
-  b.onclick=()=>{m.remove();loadLibrarySample(it)};m.append(b)});
+ const FOLDERS={piano:"🎹 Piano",guitar:"🎸 Guitar",bass:"🎸 Bass",drums:"🥁 Drums",sax:"🎷 Saxophone",horns:"🎺 Horns",strings:"🎻 Strings",choir:"🎤 Choir/Vocals",loop:"🔁 Full Songs & Loops"};
+ Object.entries(FOLDERS).forEach(([inst,label])=>{
+  const items=SAMPLE_LIBRARY.filter(it=>classifyLoop(it.name,it.genre).inst===inst||(inst==="loop"));
+  if(inst!=="loop"&&!items.length)return;
+  const fh=el("div","",label+" folder");fh.style.cssText="color:#fff;font-weight:700;margin-top:12px";m.append(fh);
+  (inst==="loop"?SAMPLE_LIBRARY:items).forEach(it=>{
+   const b=el("button","menubtn","▶ "+it.name+" · "+it.genre+" (audio + MIDI)");
+   b.onclick=()=>{m.remove();loadLibrarySample(it,true)};m.append(b)})});
  const h=el("p","","Your private packs (import once, saved in app):");h.style.cssText="color:#fff;margin-top:14px";m.append(h);
  PRIVATE_PACKS.forEach(p=>{const d=el("div","",p);d.style.cssText="color:#aaa;font-size:13px;padding:3px 0";m.append(d)});
  const imp=el("button","menubtn","📦 Import Sample Pack");imp.onclick=()=>{m.remove();importSamplePack()};m.append(imp);
@@ -2446,6 +2462,20 @@ async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    const pr=allPresets().find(x=>x.name===(typed.sax?"Sampled Saxophone":typed.horns?"Sampled Trumpet":typed.choir?"Choir Aahs (Fluid)":"Sampled Flute"));
    if(pr)lead.preset=pr;chosen.push(lead)}
   if(!chosen.length)chosen=[lead]}
+ // Advanced AI: full songs/loops from Sample Library controlled by creator
+ const libGenre=classifyLoop("",p).genre;
+ const libMatch=SAMPLE_LIBRARY.filter(it=>it.genre.includes(libGenre));
+ if(libMatch.length&&!/no library|original only/.test(p)){
+  const pick=libMatch[Math.floor(Math.random()*libMatch.length)];
+  try{const r=await fetch(pick.src);const arr=await r.arrayBuffer();
+   const buf=await actx.decodeAudioData(arr.slice(0));
+   const lt=newTrack("audio",pick.name+" (Library)");lt.audio=true;lt.audioDur=buf.duration;
+   audioBuffers[lt.id]=buf;
+   const ch=buf.getChannelData(0),peaks=[];
+   for(let i=0;i<128;i++){let mx=0;const a=Math.floor(i*ch.length/128),b=Math.floor((i+1)*ch.length/128);
+    for(let j=a;j<b;j+=40)mx=Math.max(mx,Math.abs(ch[j]));peaks.push(Math.max(.06,mx))}
+   lt.peaks=peaks;lt.vol=.8;state._libraryTrack=lt;
+   toast("AI using library: "+pick.name+" + your instruments over it. "+pick.credit)}catch(e){}}
  let usedLoops=0;
  chosen=chosen.map(tr=>{const role=tr.inst==="drums"?"drum":tr.inst==="bass"?"bass":
    tr.inst==="sax"?"sax":tr.inst==="amp"?"guitar":tr.inst==="piano"?"piano":"loop";
@@ -2468,7 +2498,7 @@ async function arrangeFromPrompt(prompt){ensureCtx();snapshot();
   if(!/chord/.test(p))Object.keys(at.notes).forEach(k=>{
    if(at.notes[k].length>1)at.notes[k]=[at.notes[k][at.notes[k].length-1]]});
   return at});
- chosen=chosen.filter(Boolean);
+ chosen=chosen.filter(Boolean);if(state._libraryTrack){chosen.unshift(state._libraryTrack);state._libraryTrack=null}
  for(const at of chosen)if(at.builtin){
   if(/solo/.test(p)&&at.inst!=="drums"&&at.inst!=="bass"){
    at.notes={};const chords=theoryChords(prompt);
