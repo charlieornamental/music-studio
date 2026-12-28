@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v87</title>
+<title>Music Studio v88</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -293,7 +293,7 @@ const CARDS=[
 {id:"choir",title:"CHOIR & VOICE",desc:"Choirs, voices and vocal pads you can play like keys.",track:"Choir Ah",ico:"🎤",oct:4,subs:[["🎤","Choir","photo"],["😮","Soft Ooh","photo"],["⛪","Cathedral","photo"],["•••","More Sounds","library"]]},
 {id:"sheetmusic",title:"SHEET MUSIC",desc:"Turn any song into sheet music. Hear playback, follow the falling notes, download the score.",ico:"🎼",subs:[["🎼","Song to Sheet","sheet"],["📁","Upload Song","sheet"],["⬇","Download Score","sheet"],["•••","More","sheet"]]},
 {id:"aicreator",title:"AI SONG CREATOR",desc:"Type a prompt and a full multitrack song is arranged automatically from our own sampled instruments.",ico:"✨",subs:[["✨","Arrange from Prompt","arrange"],["🎸","Jazz Metal","arrange"],["🥁","Funk Groove","arrange"],["•••","More Sounds","library"]]},
-{id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your GarageBand song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
+{id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your GarageBand song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎹","Open MIDI File","openmidi"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
 {id:"samplelib",title:"SAMPLE LIBRARY",desc:"Audio files, full songs, loops and MIDI in instrument folders. Drag loops into your song.",ico:"📦",subs:[["📦","Audio + MIDI","samplelib"],["🔁","Drag Loops","looplib"],["🎹","Instrument Folders","samplelib"],["•••","More","samplelib"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Download additional sounds, loops, and instruments.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
 const cardOf=id=>CARDS.find(c=>c.id===id);
@@ -428,6 +428,7 @@ function goFullscreen(){try{const e=document.documentElement;
 function selectInstrument(id,mode){ensureCtx();goFullscreen();
  if(id==="library"){screen="library";render();return}
  if(id==="external"&&mode==="import"){importAudio();return}
+ if(mode==="openmidi"){openMidiFile();return}
  if(id==="recorder"||mode==="recorder"){playMode="recorder";screen="play";render();return}
  let idx=state.tracks.findIndex(t=>t.inst===id);
  if(idx<0){snapshot();state.tracks.push(mkTrack(id));idx=state.tracks.length-1}
@@ -524,6 +525,7 @@ function renderBrowser(){const w=el("div","browser");
 function handleSub(c,label,mode){
  if(mode==="library"){if(c.id!=="library"&&c.id!=="external")selectInstrument(c.id,"library");else{libCat=c.id==="library"?(label==="Drums"?"🥁 Sampled Drum Kits":"🎙️ Real Instruments"):"🎙️ Real Instruments";screen="library";render()}return}
  if(mode==="import"){importAudio();return}
+ if(mode==="openmidi"){openMidiFile();return}
  if(mode==="midi"){connectMidi();selectInstrument(c.id==="library"?"piano":c.id,"keys");return}
  if(mode==="sampler"){selectInstrument("sampler","sampler");return}
  if(mode==="recorder"){playMode="recorder";screen="play";render();return}
@@ -1184,8 +1186,8 @@ function packLoopFor(prompt,role){const p=(prompt||"").toLowerCase();
   if(l.buf)score+=2;
   if(score>bestScore){bestScore=score;best=l}});
  return best}
-function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*";
- inp.onchange=async()=>{const f=inp.files[0];if(!f)return;ensureCtx();
+function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*,.mid,.midi,audio/midi";
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(/\.midi?$/i.test(f.name)){openMidiFile(f);return}ensureCtx();
   try{const buf=await actx.decodeAudioData(await f.arrayBuffer());
    const tr=newTrack("audio",f.name.replace(/\.[^.]+$/,""));
    tr.audio=true;tr.audioDur=buf.duration;
@@ -1197,6 +1199,91 @@ function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*
    state.tracks.push(tr);state.sel=state.tracks.length-1;screen="tracks";save();render();
    toast("Audio track added: "+tr.name+" — plays in the multitrack with MIDI tracks. Mixer/EQ/FX apply.");
   }catch(e){toast("Could not read that audio file.")}};
+ inp.click()}
+
+/* ===== open MIDI files (.mid/.midi) from any app, GarageBand included ===== */
+const GM_FLUID={1:"bright_acoustic_piano",2:"electric_grand_piano",3:"honkytonk_piano",4:"electric_piano_1",5:"electric_piano_2",6:"harpsichord",7:"clavinet",8:"celesta",9:"glockenspiel",10:"music_box",11:"vibraphone",12:"marimba",14:"tubular_bells",15:"dulcimer",16:"drawbar_organ",17:"percussive_organ",18:"rock_organ",19:"church_organ",20:"reed_organ",21:"accordion",22:"harmonica",23:"tango_accordion",24:"acoustic_guitar_nylon",25:"acoustic_guitar_steel",26:"electric_guitar_jazz",27:"electric_guitar_clean",28:"electric_guitar_muted",29:"overdriven_guitar",30:"distortion_guitar",31:"guitar_harmonics",32:"acoustic_bass",33:"electric_bass_finger",34:"electric_bass_pick",35:"fretless_bass",36:"slap_bass_1",37:"slap_bass_1",38:"synth_bass_1",39:"synth_bass_1",40:"violin",41:"viola",42:"cello",43:"contrabass",44:"tremolo_strings",45:"pizzicato_strings",46:"orchestral_harp",47:"timpani",48:"string_ensemble_1",49:"string_ensemble_1",50:"string_ensemble_1",51:"string_ensemble_1",52:"choir_aahs",53:"voice_oohs",54:"choir_aahs",55:"brass_section",56:"trumpet",57:"trombone",58:"tuba",59:"muted_trumpet",60:"french_horn",61:"brass_section",62:"brass_section",63:"brass_section",64:"soprano_sax",65:"alto_sax",66:"tenor_sax",67:"baritone_sax",68:"oboe",69:"english_horn",70:"bassoon",71:"clarinet",72:"piccolo",73:"flute",74:"recorder",75:"pan_flute",76:"flute",77:"shakuhachi",78:"flute",79:"ocarina",104:"sitar",105:"banjo",106:"shamisen",107:"koto",108:"kalimba",109:"bagpipe",110:"fiddle",111:"shanai",112:"glockenspiel",113:"woodblock",114:"steel_drums",115:"woodblock",116:"taiko_drum",117:"melodic_tom",118:"taiko_drum",119:"reverse_cymbal"};
+function gmPreset(program){
+ if(program===0||program==null)return realPreset("piano");
+ if(program===13){const x=SAMPLED.find(v=>v.id==="xylophone");if(x)return{name:x.name,cat:"🎙️ Real Instruments",ico:"🎙️",inst:x.inst,sampled:x.id}}
+ const id=GM_FLUID[program]||(program>=80&&program<=95?"electric_piano_1":program>=96?"celesta":"bright_acoustic_piano");
+ const smp=SAMPLED.find(v=>v.id==="fluid-"+id);
+ if(smp)return{name:smp.name,cat:"🎙️ Real Instruments",ico:"🎙️",inst:smp.inst,sampled:smp.id};
+ return realPreset("piano")}
+function gmDrum(m){if(m===35||m===36)return"Kick";if(m===38||m===40||m===37)return"Snare";
+ if(m===39)return"Clap";if(m===42||m===44||m===46)return"Hat";
+ if([41,43,45,47,48,50].includes(m))return"Tom";
+ if([49,51,52,53,55,57,59].includes(m))return"Crash";return m<45?"Tom":"Hat"}
+/*MIDIPARSE-START*/
+function parseMidiData(buf){
+ const d=new Uint8Array(buf);let pos=0;
+ const str=n=>{let t="";for(let i=0;i<n;i++)t+=String.fromCharCode(d[pos++]);return t};
+ const u32=()=>{const v=(d[pos]<<24)|(d[pos+1]<<16)|(d[pos+2]<<8)|d[pos+3];pos+=4;return v>>>0};
+ const u16=()=>{const v=(d[pos]<<8)|d[pos+1];pos+=2;return v};
+ if(d.length<14||str(4)!=="MThd")throw new Error("not-midi");
+ const hlen=u32();const format=u16(),ntracks=u16(),division=u16();pos=8+hlen;
+ const ppq=division&0x8000?480:division; // SMPTE files: treat ticks at 480/quarter
+ let bpm=null,maxTick=0;const groups=new Map();
+ for(let ti=0;ti<ntracks&&pos+8<=d.length;ti++){
+  if(str(4)!=="MTrk"){break}
+  const tlen=u32(),tend=Math.min(d.length,pos+tlen);
+  let tick=0,running=0,trackName="";
+  const programs={};
+  const vlq=()=>{let v=0;while(pos<tend){const b=d[pos++];v=(v<<7)|(b&0x7f);if(!(b&0x80))break}return v};
+  while(pos<tend){
+   tick+=vlq();if(pos>=tend)break;
+   let status=d[pos];
+   if(status&0x80){pos++;if(status<0xf0)running=status}else status=running;
+   if(status===0xff){const type=d[pos++],len=vlq();
+    if(type===0x03&&!trackName){trackName="";for(let i=0;i<len;i++)trackName+=String.fromCharCode(d[pos+i])}
+    if(type===0x51&&len===3&&bpm===null){const mpq=(d[pos]<<16)|(d[pos+1]<<8)|d[pos+2];if(mpq>0)bpm=Math.round(60000000/mpq)}
+    pos+=len;running=0}
+   else if(status===0xf0||status===0xf7){const len=vlq();pos+=len;running=0}
+   else{const hi=status&0xf0,ch=status&0x0f;
+    const nbytes=(hi===0xc0||hi===0xd0)?1:2;
+    const a=d[pos],b=nbytes>1?d[pos+1]:0;pos+=nbytes;
+    if(hi===0xc0)programs[ch]=a;
+    else if(hi===0x90&&b>0){
+     const key=ti+":"+ch;
+     if(!groups.has(key))groups.set(key,{channel:ch,program:programs[ch]==null?0:programs[ch],name:"",events:[]});
+     const g=groups.get(key);
+     if(programs[ch]!=null)g.program=programs[ch];
+     g.events.push({tick,midi:a});
+     if(tick>maxTick)maxTick=tick}}}
+  pos=tend;
+  groups.forEach(g=>{if(g.name===""&&trackName&&+[...groups.keys()].find(k=>groups.get(k)===g).split(":")[0]===ti)g.name=trackName})}
+ const tracks=[...groups.values()].filter(g=>g.events.length).map(g=>({
+  channel:g.channel,program:g.program,name:(g.name||"").trim(),
+  events:g.events.map(e=>({step:Math.round(e.tick/ppq*4),midi:e.midi}))}));
+ const maxStep=tracks.reduce((m,t)=>t.events.reduce((a,e)=>Math.max(a,e.step),m),0);
+ return{format,bpm,tracks,bars:Math.max(1,Math.ceil((maxStep+1)/16))}}
+/*MIDIPARSE-END*/
+function openMidiFile(file){
+ const load=async f=>{
+  try{
+   const data=parseMidiData(await f.arrayBuffer());
+   if(!data.tracks.length){toast("That MIDI file has no notes in it.");return}
+   snapshot();
+   const bars=Math.min(200,data.bars),maxStep=bars*16;
+   state.bars=bars;
+   if(data.bpm)state.bpm=Math.max(40,Math.min(220,data.bpm));
+   state.tracks=data.tracks.map(g=>{
+    const isDrums=g.channel===9;
+    const preset=isDrums?realPreset("drums"):gmPreset(g.program);
+    const tr=mkTrack(isDrums?"drums":preset.inst||"piano");
+    tr.preset=preset;
+    tr.name=g.name||preset.name.replace("Sampled ","");
+    g.events.forEach(e=>{if(e.step>=maxStep)return;
+     if(isDrums){const dn=gmDrum(e.midi);const a=tr.drums[e.step]=tr.drums[e.step]||[];if(!a.includes(dn))a.push(dn)}
+     else{const a=tr.notes[e.step]=tr.notes[e.step]||[];if(!a.includes(e.midi))a.push(e.midi)}});
+    return tr});
+   state.sel=0;curBar=0;screen="tracks";save();render();
+   const notes=data.tracks.reduce((n,t)=>n+t.events.length,0);
+   toast("🎹 Opened "+f.name+" — "+state.tracks.length+" tracks, "+notes+" notes, "+bars+" bars at "+state.bpm+" BPM."+(data.bars>200?" Song cut at 200 bars.":"")+" Undo (↩) brings your old song back.");
+  }catch(e){toast("Could not open that file — it needs to be a .mid or .midi file.")}};
+ if(file){load(file);return}
+ const inp=el("input");inp.type="file";inp.accept=".mid,.midi,audio/midi,audio/x-midi";
+ inp.onchange=()=>{if(inp.files[0])load(inp.files[0])};
  inp.click()}
 
 /* ===== tracks screen, like the video ===== */
@@ -2063,6 +2150,7 @@ function showSampleLibrary(){const m=el("div","sheetmenu");m.id="samplelib";
  const h=el("p","","Import packs once — saved in app, AI creator uses them:");h.style.cssText="color:#fff;margin-top:14px";m.append(h);
  PRIVATE_PACKS.forEach(p=>{const d=el("div","",p);d.style.cssText="color:#aaa;font-size:13px;padding:3px 0";m.append(d)});
  const imp=el("button","menubtn","📦 Import Sample Pack");imp.onclick=()=>{m.remove();importSamplePack()};m.append(imp);
+ const mid=el("button","menubtn","🎹 Open MIDI File (.mid / .midi)");mid.onclick=()=>{m.remove();openMidiFile()};m.append(mid);
  const c=el("button","menubtn","Close");c.onclick=()=>m.remove();m.append(c);
  document.body.append(m)}
 
@@ -2700,7 +2788,7 @@ function showEq(tr){sheet("EQ — "+tr.name,card=>{
   b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
   card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["🔁 Loop Library (drag & drop)",()=>{showLoopLibrary()}],["🧲 Quantize Track",()=>{quantizeTrack()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎹 Open MIDI File (.mid)",()=>{openMidiFile()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["🔁 Loop Library (drag & drop)",()=>{showLoopLibrary()}],["🧲 Quantize Track",()=>{quantizeTrack()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
