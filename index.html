@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v18</title>
+<title>Music Studio v19</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1237,6 +1237,13 @@ function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto
    state.sel=idx;save();toast("Loaded into piano track. Press ▶ in Tracks.");screen="tracks";render()};
   const midiB=el("button",null,"⬇ MIDI");midiB.onclick=()=>download(new Blob([eventsToMidi(sheetEvents,state.bpm)],{type:"audio/midi"}),"transcription.mid");
   const xmlB=el("button",null,"⬇ MusicXML");xmlB.onclick=()=>download(new Blob([eventsToMusicXML(sheetEvents,state.bpm,sheetName)],{type:"application/xml"}),"transcription.musicxml");
+  const imgB=el("button",null,"⬇ Sheet Image");
+  imgB.onclick=()=>{const svg=sheetSvg();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+   const im=new Image();im.onload=()=>{const cv=document.createElement("canvas");
+    cv.width=im.width*2;cv.height=im.height*2;const c=cv.getContext("2d");
+    c.fillStyle="#fdfdf8";c.fillRect(0,0,cv.width,cv.height);c.drawImage(im,0,0,cv.width,cv.height);
+    cv.toBlob(b=>download(b,(sheetName||"sheet-music")+".png"),"image/png")};
+   im.src=url};
   const printB=el("button",null,"🖨 Print / PDF");printB.onclick=()=>{
    const w=window.open("","_blank");w.document.write("<title>"+(sheetName||"Sheet Music")+"</title><h1>"+(sheetName||"Sheet Music")+"</h1>"+sheetSvg());
    w.document.close();setTimeout(()=>w.print(),400)};
@@ -1249,7 +1256,7 @@ function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto
   const spd=el("select");[[0.5,"Speed ½×"],[0.75,"Speed ¾×"],[1,"Speed 1×"],[1.25,"Speed 1¼×"],[1.5,"Speed 1½×"]].forEach(([v,l])=>{
    const o=el("option",null,l);o.value=v;if(v===sheetSpeed)o.selected=true;spd.appendChild(o)});
   spd.onchange=()=>sheetSpeed=parseFloat(spd.value);
-  acts.append(playB,audioB,keyD,keyU,spd,loadB,midiB,xmlB,printB);stage.appendChild(acts);
+  acts.append(playB,audioB,keyD,keyU,spd,loadB,imgB,midiB,xmlB,printB);stage.appendChild(acts);
   const paper=el("div");paper.style.cssText="background:#fdfdf8;margin:10px;border-radius:10px;padding:14px;overflow-x:auto";
   paper.innerHTML=sheetSvg();stage.appendChild(paper);
   const rollWrap=el("div");rollWrap.style.cssText="background:#000;margin:0 10px 14px;border-radius:10px;overflow:hidden";
