@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v8</title>
+<title>Music Studio v9</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -950,10 +950,63 @@ async function connectMidi(){ensureCtx();
   midiAccess.onstatechange=hook;hook();
  }catch(e){toast("MIDI permission denied. Allow it in the browser prompt, then try again.")}}
 function onMidiMsg(e){const[st,note,vel]=e.data,cmd=st&0xf0;
+ if(bridgeRole==="send"&&bridgeConn&&bridgeConn.open){
+  if(cmd===0x90&&vel>0)bridgeConn.send({type:"note",note,vel});
+  if(cmd===0xb0&&note===64)bridgeConn.send({type:"sustain",on:vel>=64})}
  if(cmd===0x90&&vel>0){noteOn(note);
   document.querySelectorAll(`[data-midi="${note}"]`).forEach(z=>{z.style.background="rgba(255,214,10,.65)";setTimeout(()=>z.style.background="",240)})}
  else if(cmd===0xb0&&note===64){sustainOn=vel>=64}
  else if(cmd===0xb0&&note===1){/* mod wheel ignored */}}
+
+
+/* ===== keyboard bridge: Android/computer keyboard -> this phone (no Tor) ===== */
+let bridgePeer=null,bridgeConn=null,bridgeCode="",bridgeRole="";
+function loadPeerJs(){return new Promise((res,rej)=>{if(window.Peer)return res();
+ const sc=document.createElement("script");sc.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+ sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function bridgeStatus(t){const e=document.getElementById("bridgeStatus");if(e)e.textContent=t;toast(t)}
+async function bridgeHost(){ensureCtx();bridgeRole="host";
+ bridgeCode=String(Math.floor(100000+Math.random()*900000));
+ try{await loadPeerJs()}catch(e){bridgeStatus("Could not load the bridge library — check internet.");return}
+ if(bridgePeer)bridgePeer.destroy();
+ bridgePeer=new Peer("musicstudio-bridge-"+bridgeCode);
+ bridgePeer.on("open",()=>{const c=document.getElementById("bridgeCode");if(c)c.textContent=bridgeCode;
+  bridgeStatus("Bridge ready. On your Android, open Music Studio in Chrome, menu ▾ → Keyboard Bridge → Send, enter code "+bridgeCode+".")});
+ bridgePeer.on("connection",conn=>{bridgeConn=conn;
+  conn.on("open",()=>bridgeStatus("Android connected — play your keyboard, it plays here on this phone."));
+  conn.on("data",d=>{if(!d)return;
+   if(d.type==="note"){noteOn(d.note);
+    document.querySelectorAll(`[data-midi="${d.note}"]`).forEach(z=>{z.style.background="rgba(255,214,10,.65)";setTimeout(()=>z.style.background="",240)})}
+   if(d.type==="sustain")sustainOn=!!d.on});
+  conn.on("close",()=>bridgeStatus("Bridge disconnected."))});
+ bridgePeer.on("error",e=>bridgeStatus("Bridge error: "+e.type+". Tap Receive again for a new code."))}
+async function bridgeSend(code){ensureCtx();bridgeRole="send";
+ try{await loadPeerJs()}catch(e){bridgeStatus("Could not load the bridge library — check internet.");return}
+ if(bridgePeer)bridgePeer.destroy();
+ bridgePeer=new Peer();
+ bridgePeer.on("open",()=>{bridgeConn=bridgePeer.connect("musicstudio-bridge-"+code,{reliable:true});
+  bridgeConn.on("open",async()=>{bridgeStatus("Connected to the other phone. Now connecting your keyboard…");
+   await connectMidi()});
+  bridgeConn.on("error",()=>bridgeStatus("Could not reach that code. Check the code and that the other phone tapped Receive."))});
+ bridgePeer.on("error",e=>bridgeStatus("Bridge error: "+e.type))}
+function showBridge(){sheet("🎹 Keyboard Bridge — Android → iPhone",card=>{
+ const p=el("p",null,"No Tor, no Apple permission needed. Your keyboard plugs into an Android phone or computer (Chrome can hear it), and every note is forwarded live to Music Studio on this phone.");
+ p.style.cssText="color:#c9c9d1;line-height:1.5";card.appendChild(p);
+ const codeBox=el("div",null,"— — —");codeBox.id="bridgeCode";
+ codeBox.style.cssText="font-size:42px;font-weight:900;letter-spacing:8px;text-align:center;padding:10px;background:#1c1c22;border-radius:14px";
+ card.appendChild(codeBox);
+ const host=el("button","bigBtn primary","📱 Receive on THIS phone (iPhone)");host.onclick=bridgeHost;card.appendChild(host);
+ const inp=el("input");inp.placeholder="6-digit code from the other phone";inp.inputMode="numeric";
+ inp.style.cssText="width:100%;padding:13px;border-radius:12px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;font-size:17px;margin-top:12px";
+ card.appendChild(inp);
+ const send=el("button","bigBtn","🎹 Send from THIS device (Android / computer)");
+ send.onclick=()=>{const code=inp.value.trim();if(code.length!==6){toast("Enter the 6-digit code shown on the iPhone.");return}bridgeSend(code)};
+ card.appendChild(send);
+ const test=el("button","bigBtn","Test note (sends middle C)");test.onclick=()=>{
+  if(bridgeConn&&bridgeConn.open)bridgeConn.send({type:"note",note:60,vel:100});
+  else toast("Not connected as sender yet.")};card.appendChild(test);
+ const st=el("p",null,"Android steps: 1) Plug keyboard in with USB-OTG or pair Bluetooth MIDI. 2) Open this same Music Studio link in Chrome on Android. 3) Menu ▾ → Keyboard Bridge → Send, type the code. 4) Play — notes land on the selected track here and record like normal.");
+ st.id="bridgeStatus";st.style.cssText="color:#9ad1ff;line-height:1.55;font-weight:600";card.appendChild(st)})}
 
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody";
@@ -1037,7 +1090,8 @@ function showMainMenu(){sheet("Music Studio",card=>{
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
   ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
   ["🎛️ Sampler (16 pads)",()=>{selectInstrument("sampler","sampler")}],
-  ["🎹 Connect External Keyboard (MIDI)",()=>{connectMidi()}]]
+  ["🎹 Connect External Keyboard (MIDI)",()=>{connectMidi()}],
+  ["🌉 Keyboard Bridge (Android → iPhone)",()=>{showBridge()}]]
  .forEach(([label,fn])=>{const b=el("button","bigBtn",label);b.onclick=()=>{document.querySelector(".sheet").remove();fn()};card.appendChild(b)})})}
 function showSettings(){sheet("Song Settings",card=>{
  const bpm=el("input");bpm.type="range";bpm.min=40;bpm.max=220;bpm.value=state.bpm;
