@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v53</title>
+<title>Music Studio v54</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -635,10 +635,10 @@ function noteOn(midi){ensureCtx();if(perfRec){const t=actx.currentTime-perfRec;i
  recordNote(midi)}
 const DRUM_KEYS={y:["Crash","ride"],u:["Crash","ride"],r:["Hat","closed"],t:["Hat","closed"],e:["Hat","open"],w:["Hat","open"],c:["Hat","foot"],
  g:["Tom","high"],h:["Tom","low"],j:["Tom","floor"],s:["Snare",""],a:["Snare",""],d:["Snare","cross"],f:["Snare","cross"],x:["Kick",""],z:["Kick",""]};
-function drumOn(d,variant){ensureCtx();const tr=drumTrack();
+function drumOn(d,variant,velocity){ensureCtx();const tr=drumTrack();const vel=velocity==null?.95:Math.max(.08,Math.min(1.25,velocity));
  if(perfRec){const t=actx.currentTime-perfRec;if(t<300)perfEvents.push({drum:d,variant,t})}
  if(variant){const tune={ride:.85,open:1,closed:1.1,foot:1.3,high:1.35,low:1,floor:.72,cross:1.6}[variant]||1;
-  const vol=variant==="foot"||variant==="cross"?.45:.95;
+  const vol=(variant==="foot"||variant==="cross"?.45:.95)*vel;
   if(tr.preset&&tr.preset.kit)playSampledDrum(tr.preset.kit,d,actx.currentTime,vol,trackDest(tr));
   else{const p=Object.assign({},tr.preset||{name:"kit",cat:"kit",inst:"drums"});p.custom=Object.assign({},presetParams(p),{tune:(presetParams(p).tune||1)*tune});
    playDrum(actx,trackDest(tr),d,actx.currentTime,vol,p)}
@@ -882,8 +882,22 @@ function renderKit(stage){const wrap=el("div");wrap.style.cssText="flex:1;displa
  pieces.forEach(([name,x,y,w,h])=>{const d=el("div");d.title=name;d.dataset.zone=[x,y,w,h].join(",");
   d.style.cssText="position:absolute;border-radius:50%;cursor:pointer;border:none";
 
-  d.addEventListener("pointerdown",e=>{e.preventDefault();d.style.background="radial-gradient(circle,rgba(255,214,10,.95),rgba(255,214,10,.35) 65%,rgba(255,214,10,0) 78%)";
-   drumOn(name);setTimeout(()=>{d.style.background=""},480)});
+  d.addEventListener("pointerdown",e=>{e.preventDefault();
+   const r=d.getBoundingClientRect();
+   const px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+   const center=1-Math.min(1,Math.hypot(px-.5,py-.5)*1.6);
+   const pressure=e.pressure&&e.pressure>0&&e.pressure!==.5?e.pressure:null;
+   const contact=Math.min(1,((e.width||24)+(e.height||24))/90);
+   const velocity=pressure?(.25+pressure*1.05):(.35+center*.45+contact*.45);
+   const size=Math.round(30+velocity*70);
+   d.style.background="radial-gradient(circle,rgba(255,214,10,"+Math.min(1,.35+velocity*.6)+"),rgba(255,214,10,.25) "+size+"%,rgba(255,214,10,0) 85%)";
+   d.dataset.down=Date.now();
+   if(name==="Hat")drumOn("Hat",py<.45?"open":py>.8?"foot":"closed",velocity);
+   else if(name==="Crash")drumOn("Crash",velocity>.85?null:"ride",velocity);
+   else drumOn(name,null,velocity);
+   setTimeout(()=>{d.style.background=""},480)});
+  d.addEventListener("pointerup",()=>{ /* cymbal choke: hold then release stops ring */
+   if(name==="Crash"&&Date.now()-(+d.dataset.down||0)>350)drumOn("Hat","foot",.3)});
   photo.append(d)});requestAnimationFrame(fitZones);window.addEventListener("resize",fitZones);
  const bar2=el("div");bar2.style.cssText="position:absolute;right:10px;bottom:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
  const kitBtn=el("button","stripBtn","🥁 Drum Kit: "+(drumTrack().preset&&drumTrack().preset.kit?drumTrack().preset.kit:"Synth"));
