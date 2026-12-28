@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v78</title>
+<title>Music Studio v79</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1963,6 +1963,30 @@ async function uploadSheetPhoto(){const inp=el("input");inp.type="file";inp.acce
   toast(sheetEvents.length?("Sheet read: "+sheetEvents.length+" notes"+(bpmM?", "+state.bpm+" BPM":"")+". Press play — it plays live.")
    :"No notes detected. Use a clear, straight-on photo of printed sheet music.")};
  inp.click()}
+function audioToMidi(){const inp=el("input");inp.type="file";inp.accept="audio/*";inp.multiple=true;
+ inp.onchange=async()=>{ensureCtx();
+  for(const f of inp.files){try{const arr=await f.arrayBuffer();
+   const buf=await actx.decodeAudioData(arr.slice(0));
+   savePackLoop(f.name.replace(/\.[^.]+$/,""),arr);
+   const name=f.name.replace(/\.[^.]+$/,"");
+   const at=newTrack("audio",name+" (audio)");at.audio=true;at.audioDur=buf.duration;
+   audioBuffers[at.id]=buf;
+   const ch=buf.getChannelData(0),peaks=[];
+   for(let i=0;i<128;i++){let mx=0;const a=Math.floor(i*ch.length/128),b=Math.floor((i+1)*ch.length/128);
+    for(let j=a;j<b;j+=40)mx=Math.max(mx,Math.abs(ch[j]));peaks.push(Math.max(.06,mx))}
+   at.peaks=peaks;state.tracks.push(at);
+   const mono=new Float32Array(buf.length);
+   for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);
+    for(let i=0;i<buf.length;i++)mono[i]+=d[i]/buf.numberOfChannels}
+   const events=analyzeAudio(mono,buf.sampleRate,state.bpm,"melody");
+   const mt=mkTrack("piano");mt.name=name+" (MIDI)";
+   events.forEach(ev=>{const step=ev.step%totalSteps();
+    mt.notes[step]=[...new Set([...(mt.notes[step]||[]),ev.midi])]});
+   state.tracks.push(mt);
+   toast(name+": audio saved + "+events.length+" MIDI notes created. Both kept.")}
+  catch(e){toast("Could not convert "+f.name)}}
+  state.sel=state.tracks.length-1;save();screen="tracks";render()};
+ inp.click()}
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
@@ -2524,7 +2548,7 @@ function showEq(tr){sheet("EQ — "+tr.name,card=>{
   b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
   card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
