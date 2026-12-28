@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v13</title>
+<title>Music Studio v14</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -367,8 +367,10 @@ function buildFx(ctx,dest,fx){
   conv.buffer=buf;const g=ctx.createGain();g.gain.value=fx.reverb.amt*1.1;node.connect(conv);conv.connect(g);g.connect(dest)}
  if(fx.width&&fx.width.on&&ctx.createStereoPanner){[-.7,.7].forEach(p=>{const pan=ctx.createStereoPanner();pan.pan.value=p*fx.width.amt;const d=ctx.createDelay(.05);d.delayTime.value=p<0?0:.012;const g=ctx.createGain();g.gain.value=.35;node.connect(d);d.connect(pan);pan.connect(g);g.connect(dest)})}
  return input}
-function trackDest(tr){const fx=trackFx(tr),sig=JSON.stringify(fx);
- if(!fxCache[tr.id]||fxCache[tr.id].sig!==sig)fxCache[tr.id]={sig,node:buildFx(actx,master,fx)};
+function trackDest(tr){const fx=trackFx(tr),sig=JSON.stringify(fx)+"|"+(tr.pan||0);
+ if(!fxCache[tr.id]||fxCache[tr.id].sig!==sig){let dest=master;
+  if(actx.createStereoPanner){const pan=actx.createStereoPanner();pan.pan.value=tr.pan||0;pan.connect(master);dest=pan}
+  fxCache[tr.id]={sig,node:buildFx(actx,dest,fx)}}
  return fxCache[tr.id].node}
 /* ===== AI sound generator: prompt -> new playable preset recipes ===== */
 function aiGenerate(prompt,count){
@@ -463,9 +465,38 @@ function ruler(){const r=el("div","ruler");r.innerHTML=`<div id="recStrip"></div
 const SAMPLED=[{"id": "bass-electric", "name": "Sampled Electric Bass", "inst": "bass", "notes": ["As1", "As2", "As3", "As4", "Cs1", "Cs2", "Cs3", "Cs4", "Cs5", "E1", "E2", "E3", "E4", "G1", "G2", "G3", "G4"]}, {"id": "bassoon", "name": "Sampled Bassoon", "inst": "piano", "notes": ["A2", "A3", "A4", "C3", "C4", "C5", "E4", "G2", "G3", "G4"]}, {"id": "cello", "name": "Sampled Cello", "inst": "strings", "notes": ["A2", "A3", "A4", "As2", "As3", "B2", "B3", "B4", "C2", "C3", "C4", "C5", "Cs3", "Cs4", "D2", "D3", "D4", "Ds2", "Ds3", "Ds4", "E2", "E3", "E4", "F2", "F2 v2", "F3", "F4", "Fs3", "Fs4", "G2", "G2 v2", "G3", "G4", "Gs2", "Gs3", "Gs4"]}, {"id": "clarinet", "name": "Sampled Clarinet", "inst": "piano", "notes": ["As3", "As4", "As5", "D3", "D4", "D5", "D6", "F3", "F4", "F5", "Fs6"]}, {"id": "contrabass", "name": "Sampled Contrabass", "inst": "bass", "notes": ["A2", "As1", "B3", "C2", "Cs3", "D2", "E2", "E3", "Fs1", "Fs2", "G1", "Gs2", "Gs3"]}, {"id": "flute", "name": "Sampled Flute", "inst": "piano", "notes": ["A4", "A5", "A6", "C4", "C5", "C6", "C7", "E4", "E5", "E6"]}, {"id": "french-horn", "name": "Sampled French Horn", "inst": "piano", "notes": ["A1", "A3", "C2", "C4", "D3", "D5", "Ds2", "F3", "F5", "G2"]}, {"id": "guitar-acoustic", "name": "Sampled Acoustic Guitar", "inst": "guitar", "notes": ["A2", "A3", "A4", "As2", "As3", "As4", "B2", "B3", "B4", "C3", "C4", "C5", "Cs3", "Cs4", "Cs5", "D2", "D3", "D4", "D5", "Ds2", "Ds3", "Ds4", "E2", "E3", "E4", "F2", "F3", "F4", "Fs2", "Fs3", "Fs4", "G2", "G3", "G4", "Gs2", "Gs3", "Gs4"]}, {"id": "guitar-electric", "name": "Sampled Electric Guitar", "inst": "amp", "notes": ["A2", "A3", "A4", "A5", "C3", "C4", "C5", "C6", "Cs2", "Ds3", "Ds4", "Ds5", "E2", "Fs2", "Fs3", "Fs4", "Fs5"]}, {"id": "guitar-nylon", "name": "Sampled Nylon Guitar", "inst": "guitar", "notes": ["A2", "A3", "A4", "A5", "As5", "B1", "B2", "B3", "B4", "Cs3", "Cs4", "Cs5", "D2", "D3", "D5", "Ds4", "E2", "E3", "E4", "E5", "Fs2", "Fs3", "Fs4", "Fs5", "G3", "G5", "Gs2", "Gs4", "Gs5"]}, {"id": "harmonium", "name": "Sampled Harmonium", "inst": "piano", "notes": ["A2", "A3", "A4", "As2", "As3", "As4", "B2", "B3", "B4", "C2", "C3", "C4", "C5", "Cs2", "Cs3", "Cs4", "Cs5", "D2", "D3", "D4", "D5", "Ds2", "Ds3", "Ds4", "E2", "E3", "E4", "F2", "F3", "F4", "Fs2", "Fs3", "G2", "G3", "G4", "Gs2", "Gs3", "Gs4"]}, {"id": "harp", "name": "Sampled Harp", "inst": "piano", "notes": ["A2", "A4", "A6", "B1", "B3", "B5", "B6", "C3", "C5", "D2", "D4", "D6", "D7", "E1", "E3", "E5", "F2", "F4", "F6", "F7", "G1", "G3", "G5"]}, {"id": "organ", "name": "Sampled Organ", "inst": "piano", "notes": ["A1", "A2", "A3", "A4", "A5", "C1", "C2", "C3", "C4", "C5", "C6", "Ds1", "Ds2", "Ds3", "Ds4", "Ds5", "Fs1", "Fs2", "Fs3", "Fs4", "Fs5"]}, {"id": "saxophone", "name": "Sampled Saxophone", "inst": "piano", "notes": ["A4", "A5", "As3", "As4", "B3", "B4", "C4", "C5", "Cs3", "Cs4", "Cs5", "D3", "D4", "D5", "Ds3", "Ds4", "Ds5", "E3", "E4", "E5", "F3", "F4", "F5", "Fs3", "Fs4", "Fs5", "G3", "G4", "G5", "Gs3", "Gs4", "Gs5"]}, {"id": "trombone", "name": "Sampled Trombone", "inst": "piano", "notes": ["As1", "As2", "As3", "C3", "C4", "Cs2", "Cs4", "D3", "D4", "Ds2", "Ds3", "Ds4", "F2", "F3", "F4", "Gs2", "Gs3"]}, {"id": "trumpet", "name": "Sampled Trumpet", "inst": "piano", "notes": ["A3", "A5", "As4", "C4", "C6", "D5", "Ds4", "F3", "F4", "F5", "G4"]}, {"id": "tuba", "name": "Sampled Tuba", "inst": "piano", "notes": ["As1", "As2", "As3", "D3", "D4", "Ds2", "F1", "F2", "F3"]}, {"id": "violin", "name": "Sampled Violin", "inst": "strings", "notes": ["A3", "A4", "A5", "A6", "C4", "C5", "C6", "C7", "E4", "E5", "E6", "G3", "G4", "G5", "G6"]}, {"id": "xylophone", "name": "Sampled Xylophone", "inst": "piano", "notes": ["C5", "C6", "C7", "C8", "G4", "G5", "G6", "G7"]}];
 const SALAMANDER=[];for(let o=1;o<=7;o++)["A","C","Ds","Fs"].forEach(n=>SALAMANDER.push(n+o));SALAMANDER.push("A0","C8");
 SAMPLED.unshift({id:"salamander",name:"Sampled Grand Piano",inst:"piano",notes:SALAMANDER,base:"https://tonejs.github.io/audio/salamander/"});
+
+/* more real instruments: FluidR3 soundfont recordings via gleitz.github.io */
+const FLUID=[["bright_acoustic_piano","Bright Acoustic Piano","piano"],["electric_grand_piano","Electric Grand Piano","piano"],
+["honkytonk_piano","Honky Tonk Piano","piano"],["electric_piano_1","Rhodes Electric Piano","piano"],["electric_piano_2","DX Electric Piano","piano"],
+["harpsichord","Harpsichord","piano"],["clavinet","Clavinet","piano"],["celesta","Celesta","piano"],["glockenspiel","Glockenspiel","world"],
+["music_box","Music Box","world"],["vibraphone","Vibraphone","world"],["marimba","Marimba","world"],["tubular_bells","Tubular Bells","world"],
+["dulcimer","Dulcimer","world"],["drawbar_organ","Drawbar Organ","organ"],["percussive_organ","Percussive Organ","organ"],
+["rock_organ","Rock Organ","organ"],["church_organ","Church Organ","organ"],["reed_organ","Reed Organ","organ"],
+["accordion","Accordion","world"],["harmonica","Harmonica","world"],["tango_accordion","Tango Accordion","world"],
+["acoustic_guitar_nylon","Nylon Guitar (Fluid)","guitar"],["acoustic_guitar_steel","Steel Guitar","guitar"],["electric_guitar_jazz","Jazz Guitar","amp"],
+["electric_guitar_clean","Clean Electric Guitar","amp"],["electric_guitar_muted","Muted Guitar","amp"],["overdriven_guitar","Overdriven Guitar","amp"],
+["distortion_guitar","Distortion Guitar","amp"],["guitar_harmonics","Guitar Harmonics","amp"],["acoustic_bass","Acoustic Bass","bass"],
+["electric_bass_finger","Finger Bass","bass"],["electric_bass_pick","Pick Bass","bass"],["fretless_bass","Fretless Bass","bass"],
+["slap_bass_1","Slap Bass","bass"],["synth_bass_1","Synth Bass (sampled)","bass"],["violin","Violin (Fluid)","strings"],
+["viola","Viola","strings"],["cello","Cello (Fluid)","strings"],["contrabass","Contrabass (Fluid)","bass"],
+["tremolo_strings","Tremolo Strings","strings"],["pizzicato_strings","Pizzicato Strings","strings"],["orchestral_harp","Orchestral Harp","strings"],
+["timpani","Timpani","world"],["string_ensemble_1","String Ensemble","strings"],["choir_aahs","Choir Aahs","choir"],
+["voice_oohs","Voice Oohs","choir"],["trumpet","Trumpet (Fluid)","brass"],["trombone","Trombone (Fluid)","brass"],
+["tuba","Tuba (Fluid)","brass"],["muted_trumpet","Muted Trumpet","brass"],["french_horn","French Horn (Fluid)","brass"],
+["brass_section","Brass Section","brass"],["soprano_sax","Soprano Sax","sax"],["alto_sax","Alto Sax","sax"],
+["tenor_sax","Tenor Sax","sax"],["baritone_sax","Baritone Sax","sax"],["oboe","Oboe","sax"],["english_horn","English Horn","brass"],
+["bassoon","Bassoon (Fluid)","sax"],["clarinet","Clarinet (Fluid)","sax"],["piccolo","Piccolo","world"],["flute","Flute (Fluid)","world"],
+["recorder","Recorder","world"],["pan_flute","Pan Flute","world"],["shakuhachi","Shakuhachi","world"],["ocarina","Ocarina","world"],
+["sitar","Sitar","world"],["banjo","Banjo","guitar"],["shamisen","Shamisen","world"],["koto","Koto","world"],
+["kalimba","Kalimba","world"],["bagpipe","Bagpipe","world"],["fiddle","Fiddle","strings"],["shanai","Shanai","world"],
+["steel_drums","Steel Drums","world"],["woodblock","Woodblock","world"],["taiko_drum","Taiko Drum","drums"],
+["melodic_tom","Melodic Tom","drums"],["reverse_cymbal","Reverse Cymbal","drums"]];
+FLUID.forEach(([id,name,inst])=>{const notes=[];for(let o=1;o<=7;o++)["C","Eb","Gb","A"].forEach(n=>notes.push(n+o));
+ SAMPLED.push({id:"fluid-"+id,name:name,inst,notes,base:"https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/"+id+"-mp3/"})});
 const DRUM_KITS=["acoustic-kit","CR78","Techno","LINN","R8","KPR77","Kit3","Kit8","Stark","4OP-FM"].map(k=>({id:k,name:"Sampled Kit: "+k}));
 const sampleCache={};
-function noteMidi(n){const m=n.match(/^([A-G])(s?)(-?\d)$/);const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0);return base+(+m[3]+1)*12}
+function noteMidi(n){const m=n.match(/^([A-G])(s|b?)(-?\d)$/);const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==="s"?1:m[2]==="b"?-1:0);return base+(+m[3]+1)*12}
 async function loadSample(url){if(sampleCache[url])return sampleCache[url];
  const r=await fetch(url);if(!r.ok)throw new Error(r.status);const buf=await actx.decodeAudioData(await r.arrayBuffer());sampleCache[url]=buf;return buf}
 async function playSampled(preset,midi,t,vol,dest){
@@ -689,6 +720,39 @@ function regionCanvas(tr){const c=el("canvas");c.width=640;c.height=60;const x=c
  const n=totalSteps();for(let s=0;s<n;s++){const px=s/n*640;
   (tr.notes[s]||[]).forEach(m=>x.fillRect(px,52-((m-24)%48),5,2.4));
   (tr.drums[s]||[]).forEach((d,i)=>x.fillRect(px,8+i*8,5,2.4))}return c}
+
+function showTrackSheet(i){state.sel=i;const tr=selTrack();save();
+ sheet("Track — "+tr.name,card=>{
+  const play=el("button","bigBtn primary","▶ Play this instrument");
+  play.onclick=()=>{document.querySelector(".sheet").remove();screen="play";
+   playMode=tr.inst==="drums"?"kit":tr.inst==="sampler"?"sampler":"keys";render()};card.appendChild(play);
+  const edit=el("button","bigBtn",tr.inst==="drums"?"🥁 Edit Beat Sequencer":"🎹 Edit Piano Roll");
+  edit.onclick=()=>{document.querySelector(".sheet").remove();playMode=tr.inst==="drums"?"sequencer":"roll";screen="play";render()};card.appendChild(edit);
+  const vol=el("input");vol.type="range";vol.min=0;vol.max=100;vol.value=tr.vol*100;
+  vol.oninput=()=>{tr.vol=vol.value/100;save()};setRow(card,"Volume",vol);
+  const pan=el("input");pan.type="range";pan.min=-100;pan.max=100;pan.value=(tr.pan||0)*100;
+  pan.oninput=()=>{tr.pan=pan.value/100;save()};setRow(card,"Pan L ↔ R",pan);
+  const instSel=el("select");instSel.style.maxWidth="62%";
+  allPresets().forEach(p=>{const o=el("option",null,p.name);o.value=p.name;
+   if(tr.preset&&tr.preset.name===p.name)o.selected=true;instSel.appendChild(o)});
+  instSel.onchange=()=>{const p=allPresets().find(x=>x.name===instSel.value);
+   if(p){assignPreset(p,false);tr.inst=p.inst;save();previewPreset(p);render()}};
+  setRow(card,"Real instrument",instSel);
+  const dup=el("button","bigBtn","⧉ Duplicate track");
+  dup.onclick=()=>{snapshot();const c=JSON.parse(JSON.stringify(tr));c.id=uid++;c.name=tr.name+" copy";
+   state.tracks.splice(i+1,0,c);state.sel=i+1;save();document.querySelector(".sheet").remove();render()};card.appendChild(dup);
+  const clr=el("button","bigBtn","🧹 Clear notes");
+  clr.onclick=()=>{snapshot();tr.notes={};tr.drums={};save();document.querySelector(".sheet").remove();render()};card.appendChild(clr);
+  const del=el("button","bigBtn","🗑 Delete track");
+  del.onclick=()=>{if(state.tracks.length<=1){toast("Keep at least one track.");return}
+   snapshot();state.tracks.splice(i,1);state.sel=0;save();document.querySelector(".sheet").remove();render()};card.appendChild(del)})}
+function showAddTrack(){sheet("Add instrument track",card=>{
+ [["piano","🎹 Keyboard"],["drums","🥁 Drums"],["guitar","🎸 Guitar"],["bass","🎸 Bass"],["strings","🎻 Strings"],
+  ["sax","🎷 Saxophone"],["brass","🎺 Horns"],["synth","🎹 Synth Keyboard"],["world","🌍 World"],["sampler","🎛️ Sampler"]]
+ .forEach(([inst,label])=>{const b=el("button","bigBtn",label);
+  b.onclick=()=>{snapshot();state.tracks.push(mkTrack(inst));state.sel=state.tracks.length-1;save();
+   document.querySelector(".sheet").remove();screen="play";
+   playMode=inst==="drums"?"kit":inst==="sampler"?"sampler":"keys";render()};card.appendChild(b)})})}
 function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stage);
  const ab=el("div","actionBar");
  [["Cut",()=>{clipboard=JSON.stringify({notes:selTrack().notes,drums:selTrack().drums});snapshot();selTrack().notes={};selTrack().drums={};save();render()}],
@@ -705,17 +769,26 @@ function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stag
    const b=el("button",label==="Delete"?"danger":"",label);b.onclick=fn;ab.appendChild(b)});
  stage.appendChild(ab);
  state.tracks.forEach((tr,i)=>{const row=el("div","trow");
-  const head=el("div","thead",`<div class="ti">${(cardOf(tr.inst)||{}).ico||"🎵"}</div>`);
+  const head=el("div","thead",`<div class="ti">${(cardOf(tr.inst)||{}).ico||"🎵"}</div><div style="font-size:10.5px;font-weight:700;color:#c9c9d1;text-align:center;line-height:1.15;max-width:74px;overflow:hidden">${tr.name}</div>`);
   const ms=el("div","ms");
   const m=el("button",tr.mute?"on":"","M");m.onclick=e=>{e.stopPropagation();tr.mute=!tr.mute;save();render()};
   const s=el("button",tr.solo?"on":"","S");s.onclick=e=>{e.stopPropagation();tr.solo=!tr.solo;save();render()};
-  ms.append(m,s);head.appendChild(ms);head.onclick=()=>{state.sel=i;screen="play";playMode=tr.inst==="drums"?"kit":"keys";render()};
+  ms.append(m,s);head.appendChild(ms);head.onclick=()=>showTrackSheet(i);
   const lane=el("div","tlane");const reg=el("div","region"+(i===state.sel?" sel":""));
   reg.appendChild(el("div","rname",tr.name));reg.appendChild(regionCanvas(tr));
-  reg.onclick=()=>{if(state.sel===i){screen="play";playMode=tr.inst==="drums"?"kit":"keys";render()}else{state.sel=i;render()}};
+  let dragX=null,dragged=false;
+  reg.addEventListener("pointerdown",e=>{dragX=e.clientX;dragged=false;reg.setPointerCapture(e.pointerId)});
+  reg.addEventListener("pointermove",e=>{if(dragX==null)return;const dx=e.clientX-dragX;
+   if(Math.abs(dx)>26){dragged=true;const shift=dx>0?4:-4;snapshot();
+    const move=obj=>{const out={};Object.entries(obj).forEach(([s,v])=>{const ns=+s+shift;
+     if(ns>=0&&ns<totalSteps())out[ns]=v});return out};
+    tr.notes=move(tr.notes);tr.drums=move(tr.drums);dragX=e.clientX;save();render()}});
+  reg.addEventListener("pointerup",()=>{dragX=null});
+  reg.onclick=()=>{if(dragged){dragged=false;return}
+   if(state.sel===i){screen="play";playMode=tr.inst==="drums"?"kit":"keys";render()}else{state.sel=i;render()}};
   lane.appendChild(reg);row.append(head,lane);stage.appendChild(row)});
  const add=el("div","addRow");const plus=el("button","plus","+");
- plus.onclick=()=>{screen="instruments";render()};
+ plus.onclick=showAddTrack;
  add.append(plus,el("span",null,"Add instrument track"));stage.appendChild(add)}
 function renderLoops(){const w=el("div","loops");app.appendChild(w);
  const cols=[["Drums","drums",Object.keys(DRUMMER).slice(0,4)],["Bass","bass",["Am","F","C","G"]],
@@ -1024,6 +1097,29 @@ function showBridge(){sheet("🎹 Keyboard Bridge — Android → iPhone",card=>
  const st=el("p",null,"Android steps: 1) Plug keyboard in with USB-OTG or pair Bluetooth MIDI. 2) Open this same Music Studio link in Chrome on Android. 3) Menu ▾ → Keyboard Bridge → Send, type the code. 4) Play — notes land on the selected track here and record like normal.");
  st.id="bridgeStatus";st.style.cssText="color:#9ad1ff;line-height:1.55;font-weight:600";card.appendChild(st)})}
 
+
+/* ===== free AI song generators (Suno-like, free) ===== */
+function showAiSongs(){sheet("🤖 AI Song Generator — free, like Suno",card=>{
+ const p=el("p",null,"These free AI sites generate real songs from a prompt. Generate there, download the file, then tap Import here to chop it in the Sampler or loop it in your song. ACE-Step and MusicGen are open models — no credits.");
+ p.style.cssText="color:#c9c9d1;line-height:1.55";card.appendChild(p);
+ const inp=el("input");inp.placeholder="Describe your song… e.g. jazz metal, heavy guitar, sax solo, 122 BPM";
+ inp.style.cssText="width:100%;padding:13px;border-radius:12px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;font-size:16px;margin:8px 0";
+ card.appendChild(inp);
+ const sites=[["🎸 ACE-Step — full songs, free, open model","https://huggingface.co/spaces/wangyi1016/Ace-Step-v1.5"],
+  ["🎹 MusicGen (Meta) — free, no account, 30s clips","https://huggingface.co/spaces/facebook/MusicGen"],
+  ["🌊 Stable Audio — free plan, commercial licence","https://stableaudio.com"],
+  ["🎤 Flow Music — free downloads","https://www.flowmusic.app"],
+  ["☀️ Suno — 50 free credits a day","https://suno.com"]];
+ sites.forEach(([label,url])=>{const b=el("button","bigBtn",label);
+  b.onclick=async()=>{const prompt=inp.value.trim();
+   if(prompt){try{await navigator.clipboard.writeText(prompt);toast("Prompt copied — paste it on the site.")}catch(e){}}
+   window.open(url,"_blank")};card.appendChild(b)});
+ const imp=el("button","bigBtn primary","📥 Import generated song into Sampler");
+ imp.onclick=()=>{document.querySelector(".sheet").remove();selectInstrument("sampler","sampler");setTimeout(uploadSample,350)};
+ card.appendChild(imp);
+ const loop=el("button","bigBtn","🔁 Import generated song as loop track");
+ loop.onclick=()=>{document.querySelector(".sheet").remove();importAudio()};card.appendChild(loop)})}
+
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody";
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
@@ -1105,6 +1201,7 @@ function showMainMenu(){sheet("Music Studio",card=>{
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
   ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
+  ["🤖 AI Song Generator (free, like Suno)",()=>{showAiSongs()}],
   ["🎛️ Sampler (16 pads)",()=>{selectInstrument("sampler","sampler")}],
   ["🎹 Connect External Keyboard (MIDI)",()=>{connectMidi()}],
   ["🌉 Keyboard Bridge (Android → iPhone)",()=>{showBridge()}]]
