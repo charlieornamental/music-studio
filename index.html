@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v17</title>
+<title>Music Studio v18</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1216,7 +1216,7 @@ function showNoteSampler(){ensureCtx();sheet("🎙️ Sample Individual Notes",c
  done.onclick=()=>{assignCustomInst();document.querySelector(".sheet").remove();screen="play";playMode="keys";render()};card.appendChild(done)})}
 
 /* ===== song to sheet music ===== */
-let sheetEvents=[],sheetName="",sheetMode="melody";
+let sheetEvents=[],sheetName="",sheetMode="melody",sheetBuf=null,sheetTranspose=0,sheetSpeed=1,sheetAudioMode="score";
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
@@ -1229,8 +1229,7 @@ function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto
   :"Upload a song and this turns it into sheet music, right on your phone — nothing is uploaded anywhere. Melody mode works best on one instrument or a clear lead line; Piano mode picks out chords. A dense full mix will be rough — that is the honest limit without a trained AI model like Songscription.");
  info.style.cssText="color:#c9c9d1;line-height:1.5;padding:4px 16px;margin:6px 0";stage.appendChild(info);
  if(sheetEvents.length){const acts=el("div","barTabs");acts.style.flexWrap="wrap";
-  const playB=el("button","on","▶ Play Sheet");playB.onclick=()=>{ensureCtx();
-   sheetEvents.forEach(e=>setTimeout(()=>noteOn(e.midi),e.start*stepDur()*1000))};
+  const playB=el("button","on","▶ Play Score + Roll");playB.onclick=()=>playScoreRoll(playB);
   const loadB=el("button",null,"Load into Piano Track");loadB.onclick=()=>{snapshot();
    let idx=state.tracks.findIndex(t=>t.inst==="piano");if(idx<0){state.tracks.push(mkTrack("piano"));idx=state.tracks.length-1}
    const tr=state.tracks[idx];tr.notes={};tr.name=sheetName||"Transcription";
@@ -1241,16 +1240,74 @@ function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto
   const printB=el("button",null,"🖨 Print / PDF");printB.onclick=()=>{
    const w=window.open("","_blank");w.document.write("<title>"+(sheetName||"Sheet Music")+"</title><h1>"+(sheetName||"Sheet Music")+"</h1>"+sheetSvg());
    w.document.close();setTimeout(()=>w.print(),400)};
-  acts.append(playB,loadB,midiB,xmlB,printB);stage.appendChild(acts);
+  const audioB=el("button",null,sheetAudioMode==="score"?"🎵 Score audio":"🎙️ Recording audio");
+  audioB.onclick=()=>{sheetAudioMode=sheetAudioMode==="score"?"recording":"score";
+   audioB.textContent=sheetAudioMode==="score"?"🎵 Score audio":"🎙️ Recording audio";
+   toast(sheetAudioMode==="score"?"Hearing the transcribed score.":"Hearing your original recording.")};
+  const keyD=el("button",null,"Key −");keyD.onclick=()=>{sheetTranspose--;render()};
+  const keyU=el("button",null,"Key +");keyU.onclick=()=>{sheetTranspose++;render()};
+  const spd=el("select");[[0.5,"Speed ½×"],[0.75,"Speed ¾×"],[1,"Speed 1×"],[1.25,"Speed 1¼×"],[1.5,"Speed 1½×"]].forEach(([v,l])=>{
+   const o=el("option",null,l);o.value=v;if(v===sheetSpeed)o.selected=true;spd.appendChild(o)});
+  spd.onchange=()=>sheetSpeed=parseFloat(spd.value);
+  acts.append(playB,audioB,keyD,keyU,spd,loadB,midiB,xmlB,printB);stage.appendChild(acts);
   const paper=el("div");paper.style.cssText="background:#fdfdf8;margin:10px;border-radius:10px;padding:14px;overflow-x:auto";
-  paper.innerHTML=sheetSvg();stage.appendChild(paper)}}
+  paper.innerHTML=sheetSvg();stage.appendChild(paper);
+  const rollWrap=el("div");rollWrap.style.cssText="background:#000;margin:0 10px 14px;border-radius:10px;overflow:hidden";
+  const roll=el("canvas");roll.id="scoreRoll";roll.style.cssText="width:100%;height:300px;display:block";
+  const time=el("div",null,"0:00");time.id="scoreTime";time.style.cssText="color:#fff;text-align:center;padding:8px;font-weight:700";
+  rollWrap.append(roll,time);stage.appendChild(rollWrap);drawScoreRoll(0)}}
+let scoreRollTimer=null,scoreRollSrc=null;
+function chordAt(step){const pcs=[...new Set(sheetEvents.filter(e=>e.start<=step&&e.start+e.dur>step).map(e=>(e.midi+sheetTranspose)%12))];
+ if(pcs.length<3)return"";const root=pcs.slice().sort((a,b)=>a-b)[0];
+ return NOTE_NAMES[root]+(pcs.includes((root+3)%12)&&!pcs.includes((root+4)%12)?"m":"")+(pcs.includes((root+9)%12)?"6":pcs.includes((root+10)%12)?"7":"")}
+function drawScoreRoll(step){const cv=document.getElementById("scoreRoll");if(!cv)return;
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth||700,H=300;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
+ c.fillStyle="#000";c.fillRect(0,0,W,H);
+ const lo=36,hi=96,kw=W/(hi-lo+1),keyH=42,fallH=H-keyH,look=32;
+ c.strokeStyle="#222";for(let i=0;i<=look;i+=4){const y=fallH-(i/look)*fallH;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+ sheetEvents.forEach(e=>{const m=e.midi+sheetTranspose;if(m<lo||m>hi)return;
+  const rel=e.start-step;if(rel>look||rel+e.dur<0)return;
+  const x=(m-lo)*kw,y2=fallH-(rel/look)*fallH,y1=fallH-((rel+e.dur)/look)*fallH;
+  c.fillStyle=e.midi>=60?"#35d07f":"#3b82f6";
+  c.beginPath();c.roundRect(x+1,Math.max(0,y1),kw-2,Math.max(6,y2-y1),3);c.fill()});
+ for(let m=lo;m<=hi;m++){const black=[1,3,6,8,10].includes(m%12),x=(m-lo)*kw;
+  const active=sheetEvents.some(e=>e.midi+sheetTranspose===m&&e.start<=step&&e.start+e.dur>step);
+  c.fillStyle=active?"#35d07f":black?"#111":"#e8e8e8";
+  c.fillRect(x,fallH,kw-0.5,black?keyH*0.62:keyH);
+  c.strokeStyle="#555";c.strokeRect(x,fallH,kw-0.5,black?keyH*0.62:keyH)}
+ const ch=chordAt(Math.floor(step));
+ if(ch){c.fillStyle="rgba(20,20,20,.85)";c.beginPath();c.roundRect(10,10,64,30,8);c.fill();
+  c.fillStyle="#fff";c.font="700 17px system-ui";c.fillText(ch,20,31)}
+ const ph=document.getElementById("sheetPlayhead");
+ if(ph){const x=104+(step/16)*230;ph.setAttribute("x1",x);ph.setAttribute("x2",x);
+  const paper=ph.closest("div");if(paper&&x>paper.scrollLeft+paper.clientWidth-80)paper.scrollLeft=x-120}
+ const tm=document.getElementById("scoreTime");
+ if(tm){const total=Math.max(...sheetEvents.map(e=>e.start+e.dur),1)*stepDur()/sheetSpeed;
+  const cur=step*stepDur()/sheetSpeed,fmt=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+  tm.textContent=fmt(cur)+" / "+fmt(total)}}
+function playScoreRoll(btn){ensureCtx();
+ if(scoreRollTimer){clearInterval(scoreRollTimer);scoreRollTimer=null;
+  if(scoreRollSrc){try{scoreRollSrc.stop()}catch(e){}scoreRollSrc=null}
+  btn.textContent="▶ Play Score + Roll";drawScoreRoll(0);return}
+ btn.textContent="⏸ Pause";
+ const total=Math.max(...sheetEvents.map(e=>e.start+e.dur),1),t0=actx.currentTime+0.1;
+ if(sheetAudioMode==="recording"&&sheetBuf){scoreRollSrc=actx.createBufferSource();
+  scoreRollSrc.buffer=sheetBuf;scoreRollSrc.playbackRate.value=sheetSpeed;
+  scoreRollSrc.connect(actx.destination);scoreRollSrc.start(t0)}
+ else sheetEvents.forEach(e=>{const when=t0+e.start*stepDur()/sheetSpeed;
+  setTimeout(()=>{if(scoreRollTimer)noteOn(e.midi+sheetTranspose)},Math.max(0,(when-actx.currentTime)*1000))});
+ scoreRollTimer=setInterval(()=>{const step=(actx.currentTime-t0)*sheetSpeed/stepDur();
+  if(step>total){clearInterval(scoreRollTimer);scoreRollTimer=null;btn.textContent="▶ Play Score + Roll";drawScoreRoll(0);return}
+  drawScoreRoll(Math.max(0,step))},40)}
 function download(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 async function analyzeFile(file){ensureCtx();toast("Listening to "+file.name+" …");
  const buf=await actx.decodeAudioData(await file.arrayBuffer());
  const mono=new Float32Array(buf.length);
  for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);
   for(let i=0;i<buf.length;i++)mono[i]+=d[i]/buf.numberOfChannels}
- sheetEvents=analyzeAudio(mono,buf.sampleRate,state.bpm,sheetMode);
+ sheetBuf=buf;sheetEvents=analyzeAudio(mono,buf.sampleRate,state.bpm,sheetMode);
  sheetName=file.name.replace(/\.[^.]+$/,"");render();
  toast(sheetEvents.length?sheetEvents.length+" notes transcribed into sheet music.":"No clear notes found — try Melody mode or a cleaner recording.")}
 function uploadForSheet(){const inp=el("input");inp.type="file";inp.accept="audio/*";
@@ -1271,7 +1328,15 @@ function sheetSvg(){const bars=Math.max(1,Math.ceil(Math.max(0,...sheetEvents.ma
  g+=`<text x="66" y="${trebleY+20}" font-size="19" font-weight="700" fill="#111">4</text><text x="66" y="${trebleY+42}" font-size="19" font-weight="700" fill="#111">4</text>`;
  for(let b=0;b<=bars;b++){const x=92+b*230;g+=`<line x1="${x}" x2="${x}" y1="${trebleY}" y2="${bassY+4*lineGap}" stroke="#999"/>`;
   if(b<bars)g+=`<text x="${x+6}" y="${trebleY-10}" font-size="12" fill="#666">${b+1}</text>`}
- sheetEvents.forEach(e=>{const x=104+(e.start/16)*230,treble=e.midi>=60;
+ const byStart={};sheetEvents.forEach(e=>{(byStart[e.start]=byStart[e.start]||[]).push(e.midi+sheetTranspose)});
+ Object.keys(byStart).forEach(st=>{const pcs=[...new Set(byStart[st].map(m=>m%12))];
+  if(pcs.length>=3){const root=pcs.slice().sort((a,b)=>a-b)[0];
+   const third=pcs.includes((root+4)%12)?"":pcs.includes((root+3)%12)?"m":"";
+   const seventh=pcs.includes((root+10)%12)||pcs.includes((root+11)%12)?"7":"";
+   const sixth=pcs.includes((root+9)%12)?"6":"";
+   g+=`<text x="${104+(st/16)*230-8}" y="${trebleY-24}" font-size="15" font-weight="700" fill="#111">${NOTE_NAMES[root]}${third}${sixth||seventh}</text>`}});
+ g+=`<line id="sheetPlayhead" x1="104" x2="104" y1="${trebleY-14}" y2="${bassY+5*lineGap}" stroke="#2ecc71" stroke-width="3"/>`;
+ sheetEvents.forEach(e0=>{const e={...e0,midi:e0.midi+sheetTranspose};const x=104+(e.start/16)*230,treble=e.midi>=60;
   const ref=treble?staffPos(77):staffPos(57),top=treble?trebleY:bassY;
   const y=top+(ref-staffPos(e.midi))*(lineGap/2);
   const filled=e.dur<8,stemUp=e.midi<71;
