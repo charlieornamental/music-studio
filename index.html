@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v76</title>
+<title>Music Studio v77</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2258,6 +2258,8 @@ function soloNotes(prompt,root){const p=prompt.toLowerCase();
  else pool=[SCALES.blues,SCALES.minorPentatonic,SCALES.majorPentatonic,SCALES.minor,SCALES.harmonicMinor,SCALES.diminished];
  const notes=[];let deg=7;
  for(let step=0;step<totalSteps();step++){
+  if(step%16>=12&&Math.random()<.7)continue;
+  if(Math.random()<.25)continue;
   const scale=pool[Math.floor(step/16)%pool.length];
   deg+=Math.floor(Math.random()*5)-2;deg=Math.max(0,Math.min(scale.length*2-1,deg));
   const oct=Math.floor(deg/scale.length);
