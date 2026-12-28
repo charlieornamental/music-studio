@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v46</title>
+<title>Music Studio v47</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1961,7 +1961,7 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const pad=mk("strings","Strings","Sampled Violin");
  let seed=[...p].reduce((a,c)=>a+c.charCodeAt(0),7);
  const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
- for(let bar=0;bar<8;bar++){const chord=prog[bar%4].map(n=>60+root+n);
+ for(let bar=0;bar<2;bar++){const chord=prog[bar%4].map(n=>60+root+n);
   const bassRoot=36+root+prog[bar%4][0];
   for(let s=0;s<16;s++){const step=bar*16+s;
    /* drums: learned Groove patterns */
@@ -1991,6 +1991,15 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  fxSet(chords,{reverb:wet,chorus:metal?.15:.4,drive:metal?.8:0,delay:jazz?.3:.15,width:.55},.8,-.18);
  fxSet(pad,{reverb:Math.min(1,wet+.25),chorus:.65,width:.85,filter:.6},.5,.22);
  fxSet(lead,{reverb:wet+.1,delay:/echo|dub/.test(p)?.6:.32,chorus:.2,width:.35},.95,.08);
+ /* repeat the 2-bar loops across the song */
+ [drums,bass,chords,pad,lead].forEach(tr=>{
+  const n0={...tr.notes},d0={...tr.drums};
+  for(let rep=1;rep<4;rep++)for(let step=0;step<32;step++){
+   if(n0[step])tr.notes[rep*32+step]=[...n0[step]];
+   if(d0[step])tr.drums[rep*32+step]=[...d0[step]]}});
+ drums.name="Drum Loop";bass.name="Bass Loop";
+ if(chords.name==="Chords"||chords.name==="Heavy Guitar")chords.name=metal?"Guitar Loop":"Piano Loop";
+ pad.name="Strings Loop";lead.name=lead.name+" Loop";
  /* only instruments typed in the prompt */
  const typed={
   drums:/drum|beat|percussion/.test(p),bass:/bass/.test(p),
