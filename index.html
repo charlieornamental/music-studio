@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v44</title>
+<title>Music Studio v45</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -435,6 +435,9 @@ function buildFx(ctx,dest,fx){
  const input=ctx.createGain();let node=input;
  if(fx.filter&&fx.filter.on){const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=400+fx.filter.amt*7600;node.connect(f);node=f}
  if(fx.drive&&fx.drive.on){const sh=ctx.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh((1+fx.drive.amt*5)*x)}sh.curve=c;node.connect(sh);node=sh}
+ if(fx.eq){[60,250,1000,4000,12000].forEach((f,i)=>{
+   const b=ctx.createBiquadFilter();b.type=i===0?"lowshelf":i===4?"highshelf":"peaking";
+   b.frequency.value=f;b.Q.value=.9;b.gain.value=fx.eq[i]||0;node.connect(b);node=b})}
  const dry=ctx.createGain();node.connect(dry);dry.connect(dest);
  if(fx.chorus&&fx.chorus.on){const d=ctx.createDelay(.05);d.delayTime.value=.018;const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.7;lg.gain.value=.006*fx.chorus.amt;lfo.connect(lg);lg.connect(d.delayTime);lfo.start();
   const g=ctx.createGain();g.gain.value=fx.chorus.amt*.7;node.connect(d);d.connect(g);g.connect(dest)}
@@ -1922,6 +1925,8 @@ function showArranger(){sheet("✨ Arrange from Prompt",card=>{
   document.querySelector(".sheet")?.remove();arrangeFromPrompt(style)};
  card.appendChild(go)})}
 function seed0(str){return [...(str||"")].reduce((a,c)=>a+c.charCodeAt(0),7)}
+/* drum patterns mined from Groove MIDI Dataset (Google Magenta, CC BY 4.0) */
+const GROOVE={"rock": {"Kick": [1, 0.09, 0.4, 0.32, 0.51, 0.06, 0.37, 0.33, 0.63, 0.1, 0.62, 0.23, 0.39, 0.09, 0.4, 0.27], "Snare": [0.19, 0.22, 0.19, 0.13, 1, 0.16, 0.2, 0.33, 0.29, 0.35, 0.35, 0.22, 0.98, 0.25, 0.24, 0.33], "Hat": [1, 0.24, 0.68, 0.29, 0.7, 0.23, 0.95, 0.29, 0.71, 0.24, 0.77, 0.25, 0.99, 0.21, 0.62, 0.27], "Crash": [0.94, 0.37, 0.76, 0.3, 0.88, 0.13, 1, 0.26, 1, 0.36, 0.7, 0.37, 0.79, 0.15, 0.92, 0.14], "Tom": [1, 0.2, 0.51, 0.25, 0.21, 0.09, 0.26, 0.75, 0.72, 0.3, 0.37, 0.26, 0.4, 0.27, 0.41, 0.75]}, "jazz": {"Kick": [1, 0.06, 0.25, 0.23, 0.68, 0.04, 0.36, 0.36, 0.54, 0.04, 0.45, 0.28, 0.78, 0.06, 0.45, 0.38], "Snare": [0.46, 0.52, 0.62, 1, 0.54, 0.67, 0.63, 0.93, 0.45, 0.79, 0.66, 0.71, 0.68, 0.57, 0.6, 0.82], "Hat": [0.41, 0.01, 0.08, 0.13, 1, 0.02, 0.11, 0.28, 0.43, 0.02, 0.09, 0.15, 0.9, 0.03, 0.09, 0.22], "Crash": [0.84, 0.03, 0.12, 0.17, 1, 0.04, 0.24, 0.5, 0.95, 0.04, 0.14, 0.14, 0.87, 0.01, 0.16, 0.49], "Tom": [0.33, 0.33, 0.27, 0.43, 0.15, 0.62, 0.52, 0.22, 0.22, 1, 0.34, 0.69, 0.68, 0.53, 0.52, 0.27]}, "hiphop": {"Kick": [1, 0.04, 0.55, 0.42, 0.08, 0.26, 0.53, 0.36, 0.6, 0.23, 0.44, 0.14, 0.22, 0.2, 0.25, 0.35], "Snare": [0.16, 0.19, 0.14, 0.14, 1, 0.19, 0.22, 0.42, 0.36, 0.34, 0.19, 0.27, 0.86, 0.4, 0.33, 0.26], "Hat": [0.74, 0.5, 1, 0.48, 0.68, 0.6, 0.99, 0.44, 0.73, 0.58, 0.86, 0.38, 0.68, 0.57, 0.73, 0.31], "Crash": [1, 0.07, 0.6, 0.16, 0.46, 0.08, 0.48, 0.12, 0.97, 0.07, 0.43, 0.08, 0.4, 0.08, 0.43, 0.07], "Tom": [0.33, 0.19, 0.44, 0.3, 0.22, 0.22, 0.41, 0.33, 0.63, 0.33, 0.63, 0.67, 0.81, 0.86, 1, 0.48]}, "funk": {"Kick": [1, 0.04, 0.33, 0.52, 0.1, 0.24, 0.14, 0.38, 0.46, 0.16, 0.57, 0.26, 0.1, 0.19, 0.15, 0.09], "Snare": [0.39, 0.55, 0.23, 0.12, 1, 0.56, 0.46, 0.89, 0.45, 0.75, 0.26, 0.42, 0.86, 0.5, 0.55, 0.86], "Hat": [0.86, 0.33, 0.72, 0.48, 0.69, 0.32, 0.75, 0.49, 0.67, 0.38, 0.58, 0.41, 1, 0.31, 0.6, 0.26], "Crash": [0.9, 0.15, 0.83, 0.3, 0.89, 0.17, 0.97, 0.34, 1, 0.19, 0.85, 0.28, 0.74, 0.21, 0.81, 0.22], "Tom": [0.3, 0.49, 0.79, 0.51, 0.57, 0.44, 0.57, 0.76, 0.98, 0.74, 1, 0.74, 0.98, 0.72, 0.89, 0.36]}, "pop": {"Kick": [1, 0.06, 0.42, 0.04, 0.61, 0.13, 0.5, 0.07, 0.69, 0.02, 0.37, 0.03, 0.4, 0.04, 0.25, 0.1], "Snare": [0.16, 0.31, 0.12, 0.11, 0.7, 0.1, 0.15, 0.15, 1, 0.2, 0.15, 0.23, 0.79, 0.19, 0.33, 0.29], "Hat": [0.51, 0.19, 0.88, 0.46, 0.46, 0.08, 0.86, 0.14, 0.51, 0.1, 1, 0.69, 0.4, 0.21, 0.75, 0.26], "Crash": [0.42, 0.03, 0.55, 0.0, 0.55, 0.13, 1, 0.23, 0.13, 0.06, 0.68, 0.03, 0.52, 0.03, 0.29, 0.03], "Tom": [0.0, 0.0, 0.38, 0.25, 0.38, 0.12, 0.5, 0.0, 0.38, 0.38, 0.5, 0.12, 1, 1, 0.38, 0.5]}, "latin": {"Kick": [1, 0.01, 0.03, 0.64, 0.42, 0.02, 0.17, 0.02, 0.26, 0.47, 0.06, 0.41, 0.69, 0.02, 0.24, 0.12], "Snare": [0.45, 0.16, 0.51, 0.61, 0.42, 0.55, 0.64, 0.71, 0.28, 0.39, 0.27, 0.86, 0.31, 0.35, 1, 0.55], "Hat": [0.77, 0.24, 0.66, 0.19, 0.89, 0.29, 0.41, 0.18, 0.65, 0.18, 0.61, 0.05, 1, 0.09, 0.47, 0.14], "Crash": [0.98, 0.02, 0.68, 0.68, 0.32, 1, 0.31, 0.93, 0.42, 0.69, 0.45, 0.02, 0.86, 0.43, 0.21, 0.13], "Tom": [0.71, 0.81, 0.12, 0.63, 0.08, 0.07, 1, 0.9, 0.54, 0.53, 0.29, 0.44, 0.29, 0.37, 0.36, 0.09]}, "soul": {"Kick": [1, 0.02, 0.16, 0.03, 0.55, 0.01, 0.15, 0.08, 0.58, 0.04, 0.52, 0.05, 0.49, 0.05, 0.1, 0.21], "Snare": [0.19, 0.67, 0.23, 0.09, 1, 0.28, 0.45, 0.52, 0.2, 0.87, 0.27, 0.29, 0.99, 0.48, 0.49, 0.58], "Hat": [0.67, 0.11, 0.37, 0.13, 0.73, 0.01, 0.15, 0.54, 1, 0.16, 0.33, 0.17, 0.99, 0.07, 0.27, 0.47], "Crash": [0.5, 0.09, 0.73, 0.04, 0.18, 0.0, 0.18, 0.14, 1, 0.09, 0.5, 0.23, 0.41, 0.04, 0.41, 0.18], "Tom": [0.38, 0.0, 0.12, 0.0, 0.25, 0.12, 0.25, 0.25, 0.75, 0.25, 0.88, 0.75, 1, 0.75, 0.88, 0.25]}};
 function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  const p=(prompt||"").toLowerCase();
  const bpmMatch=p.match(/(\d{2,3})\s*bpm/);if(bpmMatch)state.bpm=Math.max(50,Math.min(200,+bpmMatch[1]));
@@ -1959,16 +1964,14 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
  for(let bar=0;bar<8;bar++){const chord=prog[bar%4].map(n=>60+root+n);
   const bassRoot=36+root+prog[bar%4][0];
   for(let s=0;s<16;s++){const step=bar*16+s;
-   /* drums */
-   if(metal){if(s%2===0)(drums.drums[step]=drums.drums[step]||[]).push("Kick");
-    if(s===4||s===12)(drums.drums[step]=drums.drums[step]||[]).push("Snare");
-    (drums.drums[step]=drums.drums[step]||[]).push(s%4===2?"Crash":"Hat")}
-   else if(funk){if([0,3,6,10].includes(s))(drums.drums[step]=drums.drums[step]||[]).push("Kick");
-    if(s===4||s===12)(drums.drums[step]=drums.drums[step]||[]).push("Snare");
-    if(s%2===0)(drums.drums[step]=drums.drums[step]||[]).push("Hat")}
-   else{if(s===0||s===8)(drums.drums[step]=drums.drums[step]||[]).push("Kick");
-    if(s===4||s===12)(drums.drums[step]=drums.drums[step]||[]).push("Snare");
-    if(jazz?(s%4===0||s%4===3):s%2===0)(drums.drums[step]=drums.drums[step]||[]).push("Hat")}
+   /* drums: learned Groove patterns */
+   const gname=metal?"rock":funk?"funk":jazz?"jazz":/hip|rap|trap/.test(p)?"hiphop":/latin|salsa/.test(p)?"latin":/soul|rnb|r&b/.test(p)?"soul":"pop";
+   const gp=GROOVE[gname]||GROOVE.rock;
+   ["Kick","Snare","Hat"].forEach(drum=>{
+    const prob=gp[drum][s]*(drum==="Hat"?.85:.95);
+    if(rnd()<prob)(drums.drums[step]=drums.drums[step]||[]).push(drum)});
+   if(s===0&&bar%4===0)(drums.drums[step]=drums.drums[step]||[]).push("Crash");
+   if(bar%4===3&&s>=12&&rnd()<gp.Tom[s]*.8)(drums.drums[step]=drums.drums[step]||[]).push("Tom");
    /* bass */
    if(funk?(s%2===0&&rnd()>.25):(s%4===0||(metal&&s%2===0)))
     put(bass,step,[bassRoot+(funk&&s===14?7:0)]);
@@ -2047,8 +2050,46 @@ function showNavPopover(){
  document.body.appendChild(pop);
  setTimeout(()=>document.addEventListener("pointerdown",function h(e){
   if(!pop.contains(e.target)){pop.remove();document.removeEventListener("pointerdown",h)}}),50)}
+function showMixer(){sheet("🎚️ Mixer + EQ",card=>{
+ const wrap=el("div");wrap.style.cssText="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px";
+ state.tracks.forEach((tr,i)=>{const col=el("div");
+  col.style.cssText="flex:0 0 104px;background:linear-gradient(180deg,#2e2e35,#1f1f25);border-radius:12px;padding:10px;text-align:center";
+  col.appendChild(el("div",null,(cardOf(tr.inst)||{}).ico||"🎵"));
+  const nm=el("div",null,tr.name);nm.style.cssText="font-weight:800;font-size:12px;height:30px;overflow:hidden";col.appendChild(nm);
+  const fader=el("input");fader.type="range";fader.min=0;fader.max=120;fader.value=tr.vol*100;
+  fader.style.cssText="writing-mode:vertical-lr;direction:rtl;height:150px;width:34px";
+  fader.oninput=()=>{tr.vol=fader.value/100;save()};
+  col.appendChild(fader);
+  const pan=el("input");pan.type="range";pan.min=-100;pan.max=100;pan.value=(tr.pan||0)*100;pan.style.width="88px";
+  pan.oninput=()=>{tr.pan=pan.value/100;save()};
+  col.append(el("div",null,"Pan"),pan);
+  const ms=el("div");ms.style.cssText="display:flex;gap:6px;justify-content:center;margin-top:6px";
+  const m=el("button","stripBtn"+(tr.mute?" on":""),"M");m.onclick=()=>{tr.mute=!tr.mute;save();m.classList.toggle("on",tr.mute)};
+  const so=el("button","stripBtn"+(tr.solo?" on":""),"S");so.onclick=()=>{tr.solo=!tr.solo;save();so.classList.toggle("on",tr.solo)};
+  ms.append(m,so);col.appendChild(ms);
+  const eqB=el("button","bigBtn","EQ");eqB.style.marginTop="8px";
+  eqB.onclick=()=>{state.sel=i;save();showEq(tr)};col.appendChild(eqB);
+  wrap.appendChild(col)});
+ card.appendChild(wrap);
+ const note=el("p",null,"Faders, pan, mute/solo per track. EQ opens a 5-band equalizer for that track. The AI creator sets all of this automatically; change anything here.");
+ note.style.cssText="color:#c9c9d1;line-height:1.5";card.appendChild(note)})}
+function showEq(tr){sheet("EQ — "+tr.name,card=>{
+ if(!trackFx(tr).eq)trackFx(tr).eq=[0,0,0,0,0];
+ const labels=["60 Hz Bass","250 Hz Warmth","1 kHz Voice","4 kHz Presence","12 kHz Air"];
+ labels.forEach((label,i)=>{const row=el("div");
+  row.style.cssText="display:flex;align-items:center;gap:12px;margin:12px 0";
+  const lab=el("div",null,label);lab.style.cssText="width:130px;font-weight:800";
+  const inp=el("input");inp.type="range";inp.min=-15;inp.max=15;inp.value=tr.fx.eq[i];inp.style.flex="1";
+  const val=el("div",null,tr.fx.eq[i]+" dB");val.style.cssText="width:56px;text-align:right;color:#ffd60a;font-weight:700";
+  inp.oninput=()=>{tr.fx.eq[i]=+inp.value;val.textContent=inp.value+" dB";save()};
+  row.append(lab,inp,val);card.appendChild(row)});
+ const presets=[["Flat",[0,0,0,0,0]],["Bass Boost",[8,4,0,2,3]],["Vocal",[-3,0,5,6,4]],
+  ["Metal",[6,-2,-4,3,7]],["Jazz Warm",[3,4,1,-2,-3]],["Bright",[-2,0,2,6,9]]];
+ presets.forEach(([name,vals])=>{const b=el("button","bigBtn",name);
+  b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
+  card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
