@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v14</title>
+<title>Music Studio v15</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -313,7 +313,7 @@ function scheduleStep(step,t){
  if(state.metro&&step%4===0)click(t,step%16===0);
  const solo=anySolo();
  state.tracks.forEach(tr=>{if(tr.mute||(solo&&!tr.solo))return;const dest=trackDest(tr);
-  (tr.notes[step]||[]).forEach(m=>{if(tr.preset&&tr.preset.sampled)playSampled(tr.preset,m,t,tr.vol,dest);
+  (tr.notes[step]||[]).forEach(m=>{if(tr.preset&&tr.preset.customInst)playCustomNote(tr.preset.customInst,m,t,tr.vol,dest);else if(tr.preset&&tr.preset.sampled)playSampled(tr.preset,m,t,tr.vol,dest);
    else playNote(actx,dest,tr.inst,m,t,tr.vol,tr.preset)});
   (tr.drums[step]||[]).forEach(d=>{if(tr.preset&&tr.preset.kit)playSampledDrum(tr.preset.kit,d,t,tr.vol,dest).then(ok=>{if(!ok)playDrum(actx,dest,d,t,tr.vol,tr.preset)});
    else playDrum(actx,dest,d,t,tr.vol,tr.preset)});});
@@ -525,7 +525,8 @@ function popLabel(x,y,text){const p=el("div",null,text);p.style.cssText=`positio
 
 /* ===== play screens ===== */
 function noteOn(midi){ensureCtx();if(perfRec){const t=actx.currentTime-perfRec;if(t<300)perfEvents.push({midi,t})}const tr=selTrack(),inst=tr&&tr.inst!=="drums"?tr.inst:"piano";
- if(tr&&tr.preset&&tr.preset.sampled){playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr)).then(ok=>{if(!ok)toast("Real instrument sample could not load — check internet, tap again.")})}
+ if(tr&&tr.preset&&tr.preset.customInst){playCustomNote(tr.preset.customInst,midi,actx.currentTime,tr.vol,trackDest(tr))}
+ else if(tr&&tr.preset&&tr.preset.sampled){playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr)).then(ok=>{if(!ok)toast("Real instrument sample could not load — check internet, tap again.")})}
  else if(tr){tr.preset=realPreset(tr.inst);playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr))}
  recordNote(midi)}
 const DRUM_KEYS={y:["Crash","ride"],u:["Crash","ride"],r:["Hat","closed"],t:["Hat","closed"],e:["Hat","open"],w:["Hat","open"],c:["Hat","foot"],
@@ -1120,6 +1121,93 @@ function showAiSongs(){sheet("🤖 AI Song Generator — free, like Suno",card=>
  const loop=el("button","bigBtn","🔁 Import generated song as loop track");
  loop.onclick=()=>{document.querySelector(".sheet").remove();importAudio()};card.appendChild(loop)})}
 
+
+/* ===== sample individual notes -> playable real instrument ===== */
+const customInsts={};let sampleTarget=60,sampleInstName="My Instrument";
+function playCustomNote(name,midi,t,vol,dest){const inst=customInsts[name];if(!inst)return false;
+ const keys=Object.keys(inst.buffers).map(Number);if(!keys.length)return false;
+ let best=keys[0];keys.forEach(k=>{if(Math.abs(k-midi)<Math.abs(best-midi))best=k});
+ const src=actx.createBufferSource();src.buffer=inst.buffers[best];
+ src.playbackRate.value=Math.pow(2,(midi-best)/12);
+ const g=actx.createGain();g.gain.value=vol;src.connect(g);g.connect(dest||master);
+ src.start(Math.max(t,actx.currentTime));return true}
+function pitchOf(data,sr){const N=4096,re=new Float64Array(N),im=new Float64Array(N);
+ const start=Math.max(0,Math.floor(data.length/2-N/2));
+ for(let i=0;i<N;i++){const v=data[start+i]||0;re[i]=v*(.5-.5*Math.cos(2*Math.PI*i/(N-1)))}
+ fft(re,im);let bestBin=0,bestMag=0;
+ for(let b=4;b<N/2;b++){const f=b*sr/N;if(f<55||f>2200)continue;
+  const m=Math.hypot(re[b],im[b]);if(m>bestMag){bestMag=m;bestBin=b}}
+ const f=bestBin*sr/N;return Math.round(69+12*Math.log2(f/440))}
+function sliceNotes(buf){const sr=buf.sampleRate,ch=buf.getChannelData(0);
+ const frame=Math.floor(sr*.01),env=[];
+ for(let i=0;i<ch.length;i+=frame){let e=0;for(let j=0;j<frame&&i+j<ch.length;j++)e+=ch[i+j]*ch[i+j];
+  env.push(Math.sqrt(e/frame))}
+ const peak=Math.max(...env),onsets=[];let last=-99;
+ env.forEach((e,i)=>{if(e>peak*.22&&(i===0||env[i-1]<=peak*.22)&&i-last>22){onsets.push(i);last=i}});
+ const out={};
+ onsets.forEach((o,idx)=>{const start=o*frame,end=idx+1<onsets.length?onsets[idx+1]*frame:ch.length;
+  const len=Math.min(end-start,sr*2);if(len<sr*.12)return;
+  const seg=actx.createBuffer(1,len,sr);seg.getChannelData(0).set(ch.slice(start,start+len));
+  const midi=pitchOf(seg.getChannelData(0),sr);
+  if(midi>=24&&midi<=108&&!out[midi])out[midi]=seg});
+ return out}
+async function bufferFromFile(file){ensureCtx();return actx.decodeAudioData(await file.arrayBuffer())}
+function assignCustomInst(){const inst=customInsts[sampleInstName];
+ if(!inst||!Object.keys(inst.buffers).length){toast("Sample at least one note first.");return}
+ assignPreset({name:sampleInstName,cat:"🎙️ Real Instruments",ico:"🎙️",inst:selTrack()?selTrack().inst:"piano",customInst:sampleInstName},false);
+ toast(sampleInstName+" loaded — "+Object.keys(inst.buffers).length+" real notes sampled. Play the keys.")}
+function showNoteSampler(){ensureCtx();sheet("🎙️ Sample Individual Notes",card=>{
+ const p=el("p",null,"Build a real playable instrument note by note. Record or upload single notes, or upload one recording of a scale and it auto-slices each note, detects its pitch, and maps it to the keys.");
+ p.style.cssText="color:#c9c9d1;line-height:1.55";card.appendChild(p);
+ const nameInp=el("input");nameInp.value=sampleInstName;nameInp.placeholder="Instrument name";
+ nameInp.style.cssText="width:100%;padding:12px;border-radius:12px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;font-size:16px;margin:6px 0";
+ nameInp.onchange=()=>sampleInstName=nameInp.value.trim()||"My Instrument";card.appendChild(nameInp);
+ const status=el("p",null,"");status.id="noteSampleStatus";status.style.cssText="color:#9ad1ff;font-weight:700;line-height:1.5";
+ const refresh=()=>{const inst=customInsts[sampleInstName];
+  status.textContent=inst&&Object.keys(inst.buffers).length?
+   "Sampled notes: "+Object.keys(inst.buffers).map(Number).sort((a,b)=>a-b).map(noteName).join(" "):
+   "No notes sampled yet. Target note: "+noteName(sampleTarget)};
+ const row=el("div");row.style.cssText="display:flex;gap:8px;align-items:center;margin:8px 0";
+ const down=el("button","stripBtn","‹ Note");down.onclick=()=>{sampleTarget=Math.max(24,sampleTarget-1);refresh()};
+ const up=el("button","stripBtn","Note ›");up.onclick=()=>{sampleTarget=Math.min(96,sampleTarget+1);refresh()};
+ const test=el("button","stripBtn","▶ Test");test.onclick=()=>{if(!playCustomNote(sampleInstName,sampleTarget,actx.currentTime,.95,trackDest(selTrack())))toast("No sample near "+noteName(sampleTarget)+" yet.")};
+ row.append(down,up,test);card.appendChild(row);card.appendChild(status);refresh();
+ const addBuffer=(buf,forceMidi)=>{if(!customInsts[sampleInstName])customInsts[sampleInstName]={buffers:{}};
+  if(forceMidi){customInsts[sampleInstName].buffers[forceMidi]=buf}
+  else{const sliced=sliceNotes(buf);Object.assign(customInsts[sampleInstName].buffers,sliced);
+   if(!Object.keys(sliced).length){toast("No clear notes found in that recording.");return}}
+  refresh();assignCustomInst()};
+ const rec=el("button","bigBtn primary","🎤 Record this note (2 seconds)");
+ rec.onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const mr=new MediaRecorder(stream),chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+   mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
+    addBuffer(await bufferFromFile(new Blob(chunks)),sampleTarget);
+    toast(noteName(sampleTarget)+" sampled. Next note up.");sampleTarget=Math.min(96,sampleTarget+1);refresh()};
+   mr.start();toast("Play/sing "+noteName(sampleTarget)+" now…");setTimeout(()=>mr.state!=="inactive"&&mr.stop(),2000);
+  }catch(e){toast("Microphone blocked. Allow mic access or upload a note.")}};card.appendChild(rec);
+ const upNote=el("button","bigBtn","📁 Upload single note file");
+ upNote.onclick=()=>{const inp=el("input");inp.type="file";inp.accept="audio/*";
+  inp.onchange=async()=>{if(inp.files[0])addBuffer(await bufferFromFile(inp.files[0]),sampleTarget)};inp.click()};card.appendChild(upNote);
+ const upScale=el("button","bigBtn","🎼 Upload scale recording — auto-slice every note");
+ upScale.onclick=()=>{const inp=el("input");inp.type="file";inp.accept="audio/*";
+  inp.onchange=async()=>{if(inp.files[0]){toast("Slicing and pitch-detecting each note…");
+   addBuffer(await bufferFromFile(inp.files[0]),null)}};inp.click()};card.appendChild(upScale);
+ const ai=el("button","bigBtn","🤖 AI generate scale (free MusicGen) then sample notes");
+ ai.onclick=async()=>{toast("Asking free MusicGen to generate a scale… this can take a minute or fail if their free GPU is busy.");
+  try{const prompt="solo "+sampleInstName+", playing a slow clear scale C D E F G A B C, one note at a time, clean dry recording, no accompaniment";
+   const join=await fetch("https://facebook-musicgen.hf.space/gradio_api/call/predict_batched",
+    {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:[prompt,null]})});
+   const {event_id}=await join.json();if(!event_id)throw new Error("no event");
+   const res=await fetch("https://facebook-musicgen.hf.space/gradio_api/call/predict_batched/"+event_id);
+   const text=await res.text();const m=text.match(/https?:[^" ]+\.(?:wav|mp3|flac)/);
+   if(!m)throw new Error("generator returned no audio");
+   const audio=await (await fetch(m[0])).arrayBuffer();
+   addBuffer(await actx.decodeAudioData(audio),null);
+  }catch(e){toast("Free MusicGen generator failed right now (their GPU queue). Record or upload a scale instead — that always works.")}};
+ card.appendChild(ai);
+ const done=el("button","bigBtn primary","✓ Use this instrument on selected track");
+ done.onclick=()=>{assignCustomInst();document.querySelector(".sheet").remove();screen="play";playMode="keys";render()};card.appendChild(done)})}
+
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody";
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
@@ -1202,6 +1290,7 @@ function showMainMenu(){sheet("Music Studio",card=>{
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
   ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
   ["🤖 AI Song Generator (free, like Suno)",()=>{showAiSongs()}],
+  ["🎙️ Sample Individual Notes",()=>{showNoteSampler()}],
   ["🎛️ Sampler (16 pads)",()=>{selectInstrument("sampler","sampler")}],
   ["🎹 Connect External Keyboard (MIDI)",()=>{connectMidi()}],
   ["🌉 Keyboard Bridge (Android → iPhone)",()=>{showBridge()}]]
