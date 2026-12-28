@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v32</title>
+<title>Music Studio v33</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -663,6 +663,7 @@ document.addEventListener("keydown",e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.tes
   if(z){z.style.background="rgba(255,138,30,.45)";setTimeout(()=>z.style.background="",220)}}});
 
 function renderPhotoInstrument(stage){const tr=selTrack();const id=tr?tr.inst:"sax";
+ if(id==="sax"){renderSax(stage);return}
  const IMG={sax:"img/sax.jpg",brass:"img/horns.jpg",world:"img/strings-world.jpg",choir:"img/strings-world.jpg",synth:"img/synth.jpg"};
  const wrap=el("div");wrap.style.cssText=`flex:1;position:relative;overflow:hidden;min-height:0;background:url(${IMG[id]||IMG.sax}) center/cover`;
  stage.appendChild(wrap);
@@ -693,6 +694,86 @@ function renderPhotoInstrument(stage){const tr=selTrack();const id=tr?tr.inst:"s
  wrap.appendChild(row);
  const hint=el("div",null,id==="sax"?"Tap the sax keys to play.":id==="brass"?"Tap the valves to play.":id==="world"?"Tap the strings to play.":"Tap to sing the note.");
  hint.style.cssText="position:absolute;left:16px;bottom:calc(5% + 132px);z-index:6;font-weight:700;text-shadow:0 1px 4px #000";
+ wrap.appendChild(hint)}
+function renderSax(stage){
+ const wrap=el("div");wrap.style.cssText="flex:1;position:relative;overflow:hidden;min-height:0;background:radial-gradient(90% 100% at 50% 0%,#2a2a30,#101013 75%)";
+ stage.appendChild(wrap);
+ const title=el("div",null,"🎷 SAXOPHONE");title.style.cssText="position:absolute;top:12px;left:16px;z-index:6;font-weight:900;font-size:20px;letter-spacing:2px;text-shadow:0 2px 8px #000";
+ wrap.appendChild(title);
+ const lib=el("button","stripBtn","Sounds");lib.style.cssText="position:absolute;top:10px;right:10px;z-index:6";
+ lib.onclick=()=>{libCat=libCatFor("sax");screen="library";render()};wrap.appendChild(lib);
+ const keysBtn=el("button","stripBtn","🎹 Keys");keysBtn.style.cssText="position:absolute;top:10px;right:104px;z-index:6";
+ keysBtn.onclick=()=>{playMode="keys";render()};wrap.appendChild(keysBtn);
+ /* black & gold sax, drawn like the diagram */
+ const svgNS="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(svgNS,"svg");
+ svg.setAttribute("viewBox","0 0 1000 620");svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+ svg.style.cssText="position:absolute;inset:0;width:100%;height:100%";
+ svg.innerHTML=`
+ <defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#d4a017"/>
+   <stop offset=".75" stop-color="#8a5f08"/><stop offset="1" stop-color="#f4c542"/></linearGradient>
+  <linearGradient id="blackBody" x1="0" y1="0" x2="1" y2="0">
+   <stop offset="0" stop-color="#3a3a40"/><stop offset=".5" stop-color="#0c0c0e"/><stop offset="1" stop-color="#2c2c31"/></linearGradient>
+  <radialGradient id="bellIn" cx=".5" cy=".45" r=".65">
+   <stop offset="0" stop-color="#5a1e05"/><stop offset=".7" stop-color="#a85410"/><stop offset="1" stop-color="#f4c542"/></radialGradient>
+ </defs>
+ <!-- neck + mouthpiece -->
+ <path d="M330 42 Q470 20 545 105 L575 150 L520 178 Q455 105 345 78 Z" fill="url(#blackBody)" stroke="url(#gold)" stroke-width="5"/>
+ <path d="M300 34 L352 44 L346 82 L292 66 Z" fill="#111" stroke="url(#gold)" stroke-width="4"/>
+ <path d="M545 105 Q600 150 585 215" fill="none" stroke="url(#gold)" stroke-width="10"/>
+ <!-- body -->
+ <path d="M520 160 L610 160 L640 520 Q645 585 575 590 Q505 585 500 515 Z" fill="url(#blackBody)" stroke="url(#gold)" stroke-width="4"/>
+ <!-- bell -->
+ <path d="M600 350 Q760 320 800 420 Q815 500 720 535 Q640 555 615 480 Z" fill="url(#blackBody)" stroke="url(#gold)" stroke-width="5"/>
+ <ellipse cx="718" cy="425" rx="92" ry="78" fill="url(#bellIn)" stroke="url(#gold)" stroke-width="10" transform="rotate(-18 718 425)"/>
+ <text x="640" y="520" fill="#d4a017" font-size="26" font-style="italic" transform="rotate(-72 640 520)">Jazz Metal</text>
+ <!-- rods -->
+ <line x1="545" y1="180" x2="535" y2="560" stroke="url(#gold)" stroke-width="6"/>
+ <line x1="600" y1="180" x2="612" y2="540" stroke="url(#gold)" stroke-width="5"/>`;
+ wrap.appendChild(svg);
+ const KEYS=[
+  ["OK",430,90,72,"#b06ee8","left"],["X",520,205,66,"#e8913a","left"],
+  ["1",565,235,69,"#35d07f","left"],["BIS",540,262,68,"#e8913a","left"],
+  ["2",565,285,67,"#35d07f","left"],["3",565,318,65,"#35d07f","left"],
+  ["Eb (D#)",625,205,63,"#7aa2c9","right"],["D",625,238,62,"#7aa2c9","right"],
+  ["F",625,272,60,"#7aa2c9","right"],["G# (Ab)",630,330,56,"#e8913a","right"],
+  ["B",630,358,59,"#e8913a","right"],["C# (Db)",665,345,61,"#e8913a","right"],
+  ["Bb (A#)",630,385,58,"#e8913a","right"],
+  ["Side E",505,405,64,"#7aa2c9","left"],["Side C",505,438,60,"#7aa2c9","left"],
+  ["Side Bb",505,468,58,"#7aa2c9","left"],["High F#",510,498,78,"#e88ac0","left"],
+  ["F# (Gb)",510,525,66,"#e88ac0","left"],["Eb (D#)",515,552,63,"#e8913a","left"],
+  ["C",520,578,60,"#e8913a","left"],
+  ["4",575,455,57,"#35d07f","right"],["5",575,495,55,"#35d07f","right"],
+  ["6",575,535,53,"#35d07f","right"]];
+ KEYS.forEach(([label,x,y,midi,color,side])=>{
+  const g=document.createElementNS(svgNS,"g");g.style.cursor="pointer";
+  const line=document.createElementNS(svgNS,"line");
+  const lx=side==="left"?x-150:x+150;
+  line.setAttribute("x1",lx);line.setAttribute("y1",y);
+  line.setAttribute("x2",x);line.setAttribute("y2",y);
+  line.setAttribute("stroke",color);line.setAttribute("stroke-width","3");
+  const pearl=document.createElementNS(svgNS,"circle");
+  pearl.setAttribute("cx",x);pearl.setAttribute("cy",y);pearl.setAttribute("r","21");
+  pearl.setAttribute("fill","url(#gold)");pearl.setAttribute("stroke","#fff2cc");pearl.setAttribute("stroke-width","3");
+  const inner=document.createElementNS(svgNS,"circle");
+  inner.setAttribute("cx",x);inner.setAttribute("cy",y);inner.setAttribute("r","11");
+  inner.setAttribute("fill","#f6f0e2");
+  const text=document.createElementNS(svgNS,"text");
+  text.setAttribute("x",side==="left"?lx-8:lx+8);text.setAttribute("y",y+6);
+  text.setAttribute("fill",color);text.setAttribute("font-size","21");text.setAttribute("font-weight","700");
+  text.setAttribute("text-anchor",side==="left"?"end":"start");text.textContent=label;
+  g.append(line,pearl,inner,text);svg.appendChild(g);
+  g.addEventListener("pointerdown",e=>{e.preventDefault();ensureCtx();
+   pearl.setAttribute("fill","#ffd60a");inner.setAttribute("fill","#fff3b0");
+   noteOn(midi);
+   const release=()=>{pearl.setAttribute("fill","url(#gold)");inner.setAttribute("fill","#f6f0e2");noteOff(midi)};
+   g.addEventListener("pointerup",release,{once:true});
+   g.addEventListener("pointerleave",release,{once:true});
+   setTimeout(release,900)})});
+ const hint=el("div",null,"Tap the labeled sax keys — black & gold, like your diagram. Notes stop when you let go.");
+ hint.style.cssText="position:absolute;left:16px;bottom:12px;z-index:6;font-weight:700;text-shadow:0 1px 4px #000";
  wrap.appendChild(hint)}
 function renderKeys(stage){const tr=selTrack();
  const wrap=el("div");wrap.style.cssText="flex:1;display:flex;flex-direction:column;background:#000;min-height:0;overflow:hidden";
