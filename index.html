@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v12</title>
+<title>Music Studio v13</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -215,15 +215,20 @@ const CARDS=[
 {id:"library",title:"SOUND LIBRARY",desc:"Download additional sounds, loops, and instruments.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
 const cardOf=id=>CARDS.find(c=>c.id===id);
 /* ===== state ===== */
-function mkTrack(inst){const c=cardOf(inst)||CARDS[0];return{id:uid++,inst,name:c.track||c.title,vol:.85,mute:false,solo:false,notes:{},drums:{},preset:null}}
+const REAL_DEFAULT={piano:"salamander",synth:"harmonium",organ:"organ",bass:"bass-electric",guitar:"guitar-acoustic",amp:"guitar-electric",strings:"violin",world:"xylophone",sax:"saxophone",brass:"trumpet",choir:"harmonium",recorder:"flute",sampler:"salamander"};
+function realPreset(inst){if(inst==="drums"||inst==="drummer")return{name:"Sampled Kit: acoustic-kit",cat:"🥁 Sampled Drum Kits",ico:"🥁",inst:"drums",kit:"acoustic-kit"};
+ const id=REAL_DEFAULT[inst]||"salamander";const smp=SAMPLED.find(x=>x.id===id);
+ return{name:smp?smp.name:"Sampled Grand Piano",cat:"🎙️ Real Instruments",ico:"🎙️",inst,sampled:id}}
+function mkTrack(inst){const c=cardOf(inst)||CARDS[0];const p=realPreset(inst);
+ return{id:uid++,inst,name:p.name.replace("Sampled ",""),vol:.85,mute:false,solo:false,notes:{},drums:{},preset:p}}
 let state={bpm:122,bars:8,metro:true,countIn:true,quant:16,tracks:[],sel:1};
-let screen="instruments",playMode="keys",octave=4,curBar=0,libCat="Keyboards",cardIdx=0;
+let screen="instruments",playMode="keys",octave=4,curBar=0,libCat="🎙️ Real Instruments",cardIdx=0;
 let playing=false,recArm=false,curStep=-1,actx=null,master=null,noiseBuf=null,schedTimer=null,nextStep=0,nextTime=0,uiTimers=[];
 const undoStack=[];
 const totalSteps=()=>state.bars*16, selTrack=()=>state.tracks[state.sel], stepDur=()=>60/state.bpm/4;
 function snapshot(){undoStack.push(JSON.stringify(state));if(undoStack.length>40)undoStack.shift()}
 function save(){try{localStorage.setItem("music-studio-v2",JSON.stringify(state))}catch(e){}}
-function load(){try{const s=localStorage.getItem("music-studio-v2")||localStorage.getItem("music-studio-v1");if(s){state=Object.assign(state,JSON.parse(s));uid=Math.max(...state.tracks.map(t=>t.id),0)+1;state.tracks.forEach(t=>{if(t.inst==="guitar"&&t.name==="Guitar Amp")t.inst="amp"});return true}}catch(e){}return false}
+function load(){try{const s=localStorage.getItem("music-studio-v2")||localStorage.getItem("music-studio-v1");if(s){state=Object.assign(state,JSON.parse(s));uid=Math.max(...state.tracks.map(t=>t.id),0)+1;state.tracks.forEach(t=>{if(!t.preset||(!t.preset.sampled&&!t.preset.kit)){t.preset=realPreset(t.inst);t.name=t.preset.name.replace("Sampled ","")}});return true}}catch(e){}return false}
 function put(t,s,ns){t.notes[s]=(t.notes[s]||[]).concat(ns)}
 function hit(t,s,d){t.drums[s]=(t.drums[s]||[]).concat(d)}
 function demoSong(){state={bpm:122,bars:8,metro:true,countIn:true,quant:16,tracks:[mkTrack("bass"),mkTrack("piano"),mkTrack("drums")],sel:1};
@@ -308,7 +313,7 @@ function scheduleStep(step,t){
  if(state.metro&&step%4===0)click(t,step%16===0);
  const solo=anySolo();
  state.tracks.forEach(tr=>{if(tr.mute||(solo&&!tr.solo))return;const dest=trackDest(tr);
-  (tr.notes[step]||[]).forEach(m=>{if(tr.preset&&tr.preset.sampled)playSampled(tr.preset,m,t,tr.vol,dest).then(ok=>{if(!ok)playNote(actx,dest,tr.inst,m,t,tr.vol,tr.preset)});
+  (tr.notes[step]||[]).forEach(m=>{if(tr.preset&&tr.preset.sampled)playSampled(tr.preset,m,t,tr.vol,dest);
    else playNote(actx,dest,tr.inst,m,t,tr.vol,tr.preset)});
   (tr.drums[step]||[]).forEach(d=>{if(tr.preset&&tr.preset.kit)playSampledDrum(tr.preset.kit,d,t,tr.vol,dest).then(ok=>{if(!ok)playDrum(actx,dest,d,t,tr.vol,tr.preset)});
    else playDrum(actx,dest,d,t,tr.vol,tr.preset)});});
@@ -342,7 +347,7 @@ function selectInstrument(id,mode){ensureCtx();goFullscreen();
  if(mode==="library"){libCat=libCatFor(id);screen="library";render();return}
  if(mode==="drummer"){screen="play";playMode="drummer";render();return}
  playMode=mode||(id==="drums"?"kit":"keys");screen="play";save();render()}
-function libCatFor(id){return{piano:"Keyboards",drums:"Drums & Kits",amp:"Amp",strings:"Strings",bass:"Bass",guitar:"Guitars",world:"World",drummer:"Drums & Kits",recorder:"Vox & Choir",synth:"Alchemy Synth",sax:"Brass",brass:"Brass",choir:"Vox & Choir",sampler:"🎙️ Sampled Instruments"}[id]||"Keyboards"}
+function libCatFor(id){return id==="drums"||id==="drummer"?"🥁 Sampled Drum Kits":"🎙️ Real Instruments"}
 
 /* ===== FX plugin rack (original effects, FL-style mixer plugins) ===== */
 const FX_DEFS=[["reverb","Studio Reverb","🌌"],["delay","Studio Delay","🔁"],["chorus","Chorus","🌊"],["drive","Distortion","🔥"],["filter","Filter EQ","🎚️"],["width","Stereo Widener","↔️"]];
@@ -418,7 +423,7 @@ function renderBrowser(){const w=el("div","browser");
  app.appendChild(w);
  requestAnimationFrame(()=>{cards.scrollLeft=cardIdx*(cards.scrollWidth/ordered.length)})}
 function handleSub(c,label,mode){
- if(mode==="library"){if(c.id!=="library"&&c.id!=="external")selectInstrument(c.id,"library");else{libCat=c.id==="library"?(label==="Drums"?"Drums & Kits":label==="Guitars"?"Guitars":"Keyboards"):"Keyboards";screen="library";render()}return}
+ if(mode==="library"){if(c.id!=="library"&&c.id!=="external")selectInstrument(c.id,"library");else{libCat=c.id==="library"?(label==="Drums"?"🥁 Sampled Drum Kits":"🎙️ Real Instruments"):"🎙️ Real Instruments";screen="library";render()}return}
  if(mode==="import"){importAudio();return}
  if(mode==="midi"){connectMidi();selectInstrument(c.id==="library"?"piano":c.id,"keys");return}
  if(mode==="sampler"){selectInstrument("sampler","sampler");return}
@@ -489,8 +494,8 @@ function popLabel(x,y,text){const p=el("div",null,text);p.style.cssText=`positio
 
 /* ===== play screens ===== */
 function noteOn(midi){ensureCtx();if(perfRec){const t=actx.currentTime-perfRec;if(t<300)perfEvents.push({midi,t})}const tr=selTrack(),inst=tr&&tr.inst!=="drums"?tr.inst:"piano";
- if(tr&&tr.preset&&tr.preset.sampled){playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr)).then(ok=>{if(!ok)playNote(actx,trackDest(tr),inst,midi,actx.currentTime,tr.vol,tr.preset)})}
- else playNote(actx,tr?trackDest(tr):master,inst,midi,actx.currentTime,tr?tr.vol:.85,tr?tr.preset:null);
+ if(tr&&tr.preset&&tr.preset.sampled){playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr)).then(ok=>{if(!ok)toast("Real instrument sample could not load — check internet, tap again.")})}
+ else if(tr){tr.preset=realPreset(tr.inst);playSampled(tr.preset,midi,actx.currentTime,tr.vol,trackDest(tr))}
  recordNote(midi)}
 const DRUM_KEYS={y:["Crash","ride"],u:["Crash","ride"],r:["Hat","closed"],t:["Hat","closed"],e:["Hat","open"],w:["Hat","open"],c:["Hat","foot"],
  g:["Tom","high"],h:["Tom","low"],j:["Tom","floor"],s:["Snare",""],a:["Snare",""],d:["Snare","cross"],f:["Snare","cross"],x:["Kick",""],z:["Kick",""]};
@@ -502,8 +507,8 @@ function drumOn(d,variant){ensureCtx();const tr=drumTrack();
   else{const p=Object.assign({},tr.preset||{name:"kit",cat:"kit",inst:"drums"});p.custom=Object.assign({},presetParams(p),{tune:(presetParams(p).tune||1)*tune});
    playDrum(actx,trackDest(tr),d,actx.currentTime,vol,p)}
   recordDrum(d);return}
- if(tr.preset&&tr.preset.kit){playSampledDrum(tr.preset.kit,d,actx.currentTime,.95,trackDest(tr)).then(ok=>{if(!ok)playDrum(actx,trackDest(tr),d,actx.currentTime,.95,tr.preset)})}
- else playDrum(actx,trackDest(tr),d,actx.currentTime,.95,tr.preset);
+ if(!tr.preset||!tr.preset.kit)tr.preset=realPreset("drums");
+ playSampledDrum(tr.preset.kit,d,actx.currentTime,.95,trackDest(tr)).then(ok=>{if(!ok)toast("Real drum sample could not load — check internet, tap again.")});
  recordDrum(d)}
 function renderPlay(){const stage=el("div","stage");app.appendChild(stage);
  if(playMode==="kit")renderKit(stage);
@@ -737,10 +742,9 @@ const FREE_SOURCES=[
 ["Philharmonia Samples","Orchestra notes recorded by the Philharmonia","https://philharmonia.co.uk/resources/sound-samples/"],
 ["Legowelt","Free vintage synth + drum machine packs","https://www.legowelt.org"],
 ["Goldbaby","Free hardware drum machine packs","https://www.goldbaby.co.nz/freestuff.html"]];
-function allPresets(){const mine=(state.mySounds||[]).map(p=>Object.assign({cat:"⭐ My Sounds",ico:"⭐"},p));
- const sampled=SAMPLED.map(s=>({name:s.name,cat:"🎙️ Sampled Instruments",ico:"🎙️",inst:s.inst,sampled:s.id}));
- const kits=DRUM_KITS.map(k=>({name:k.name,cat:"🎙️ Sampled Instruments",ico:"🥁",inst:"drums",kit:k.id}));
- return mine.concat(sampled,kits,LIBRARY)}
+function allPresets(){const sampled=SAMPLED.map(s=>({name:s.name,cat:"🎙️ Real Instruments",ico:"🎙️",inst:s.inst,sampled:s.id}));
+ const kits=DRUM_KITS.map(k=>({name:k.name,cat:"🥁 Sampled Drum Kits",ico:"🥁",inst:"drums",kit:k.id}));
+ return sampled.concat(kits)}
 function assignPreset(p,announce=true){if(!p)return;const tr=selTrack();if(!tr)return;
  snapshot();tr.preset=p;tr.name=p.name;if(p.inst&&p.inst!=="drums"&&tr.inst==="drums"){/*keep track*/}
  save();if(announce)toast(p.name+" loaded on this track.")}
@@ -759,14 +763,14 @@ function renderLibrary(){const head=el("div","libHead");
  inp.oninput=()=>{libQuery=inp.value;renderLibList()};search.appendChild(inp);app.appendChild(search);
  const body=el("div","libBody");body.id="libBody";app.appendChild(body);renderLibList()}
 function renderLibList(){const body=$("#libBody");if(!body)return;body.innerHTML="";
- const presets=allPresets(),cats=["✨ AI Generator","⭐ My Sounds","🎙️ Sampled Instruments"].concat(LIB_DEF.map(d=>d[0])).concat(["🌐 Free on the Internet"]);
+ const presets=allPresets(),cats=["🎙️ Real Instruments","🥁 Sampled Drum Kits","🌐 Free on the Internet"];
  const catCol=el("div","libCats");
- cats.forEach(c=>{const count=c==="✨ AI Generator"?"∞":c==="🌐 Free on the Internet"?FREE_SOURCES.length:presets.filter(p=>p.cat===c).length;
+ cats.forEach(c=>{const count=c==="🌐 Free on the Internet"?FREE_SOURCES.length:presets.filter(p=>p.cat===c).length;
   const b=el("button",libCat===c&&!libQuery?"on":"",c+"<small>"+count+"</small>");
   b.onclick=()=>{libCat=c;libQuery="";render()};catCol.appendChild(b)});
  body.appendChild(catCol);
  const list=el("div","libList");body.appendChild(list);
- if(libCat==="✨ AI Generator"&&!libQuery){renderAiGen(list);return}
+ 
  if(libCat==="🌐 Free on the Internet"&&!libQuery){
   list.appendChild(el("div","getMore","Free instruments + samples from across the internet"));
   FREE_SOURCES.forEach(([name,desc,url])=>{const a=el("a","libItem",`<span class="li">🌐</span><span>${name}<br><small style="margin:0">${desc}</small></span><small>Open ›</small>`);
@@ -776,7 +780,7 @@ function renderLibList(){const body=$("#libBody");if(!body)return;body.innerHTML
  list.appendChild(el("div","getMore","Get more "+libCat.replace(/^[^\w]+/,"")+" sounds"));
  let items=libQuery?presets.filter(p=>(p.name+" "+p.cat).toLowerCase().includes(libQuery.toLowerCase())).slice(0,120)
                    :presets.filter(p=>p.cat===libCat);
- if(!items.length)list.appendChild(el("div","getMore","No sounds here yet — generate some with ✨ AI Generator."));
+ if(!items.length)list.appendChild(el("div","getMore","No real instruments match that search."));
  items.forEach(p=>{const b=el("button","libItem"+(selTrack()&&selTrack().preset&&selTrack().preset.name===p.name?" sel":""),
    `<span class="li">${p.ico||"🎵"}</span><span>${p.name}</span><small>${libQuery?p.cat:""}</small>`);
   b.onclick=()=>{assignPreset(p);previewPreset(p);renderLibList()};list.appendChild(b)})}
@@ -1097,7 +1101,7 @@ function setRow(card,label,control){const r=el("div","setRow");r.append(el("span
 function showMainMenu(){sheet("Music Studio",card=>{
  [["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
-  ["✨ AI Sound Generator",()=>{libCat="✨ AI Generator";screen="library";render()}],
+  
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
   ["🎤 Audio Recorder",()=>{playMode="recorder";screen="play";render()}],
   ["🎼 Song to Sheet Music",()=>{screen="sheet";render()}],
