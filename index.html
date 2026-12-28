@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v47</title>
+<title>Music Studio v48</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1970,13 +1970,24 @@ function arrangeFromPrompt(prompt){ensureCtx();snapshot();
    ["Kick","Snare","Hat"].forEach(drum=>{
     const prob=gp[drum][s]*(drum==="Hat"?.85:.95);
     if(rnd()<prob)(drums.drums[step]=drums.drums[step]||[]).push(drum)});
+   if(metal&&s%2===0&&!(drums.drums[step]||[]).includes("Kick"))
+    (drums.drums[step]=drums.drums[step]||[]).push("Kick");
+   if(jazz&&[0,4,6,8,12,14].includes(s)&&!(drums.drums[step]||[]).includes("Crash"))
+    (drums.drums[step]=drums.drums[step]||[]).push("Crash");
    if(s===0&&bar%4===0)(drums.drums[step]=drums.drums[step]||[]).push("Crash");
    if(bar%4===3&&s>=12&&rnd()<gp.Tom[s]*.8)(drums.drums[step]=drums.drums[step]||[]).push("Tom");
    /* bass */
-   if(funk?(s%2===0&&rnd()>.25):(s%4===0||(metal&&s%2===0)))
-    put(bass,step,[bassRoot+(funk&&s===14?7:0)]);
+   if(jazz){if(s%4===0)put(bass,step,[bassRoot+[0,4,7,11][(bar*4+s/4)%4]])}
+   else if(funk){const funkPat=[0,-1,0,-1,12,-1,0,3,-1,0,-1,12,10,-1,7,5];
+    if(funkPat[s]>=0)put(bass,step,[bassRoot+funkPat[s]])}
+   else if(metal){if(s%2===0)put(bass,step,[bassRoot])}
+   else if(s%4===0)put(bass,step,[bassRoot]);
    /* chords */
-   if(metal?(s%4===0):(s===0||s===8||(jazz&&s===11)))put(chords,step,chord);
+   if(metal){const gallop=[0,2,3,4,6,7,8,10,11,12,14,15];
+    if(gallop.includes(s))put(chords,step,[chord[0]-12,chord[0]-5])}
+   else if(jazz){if([0,7,10].includes(s))put(chords,step,chord)}
+   else if(funk){if([0,6,10].includes(s))put(chords,step,chord)}
+   else if(s===0||s===8)put(chords,step,chord);
    if(s===0)put(pad,step,chord.map(n=>n+12));
    /* melody */
    if(s%2===0&&rnd()>(jazz?.35:.5)){
