@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v64</title>
+<title>Music Studio v65</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1896,10 +1896,54 @@ function showNoteSampler(){ensureCtx();sheet("🎙️ Sample Individual Notes",c
 
 /* ===== song to sheet music ===== */
 let sheetEvents=[],sheetName="",sheetMode="melody",sheetBuf=null,sheetTranspose=0,sheetSpeed=1,sheetAudioMode="score";
+async function uploadSheetPhoto(){const inp=el("input");inp.type="file";inp.accept="image/*";
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+  toast("Reading sheet music — OCR + note detection…");
+  const img=new Image();img.src=URL.createObjectURL(f);
+  await new Promise(r=>img.onload=r);
+  /* OCR text (title, tempo, markings) via Tesseract.js */
+  let ocrText="";
+  try{if(!window.Tesseract)await new Promise((res,rej)=>{const sc=el("script");
+    sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+   const out=await Tesseract.recognize(f,"eng");ocrText=out.data.text||""}catch(e){}
+  const bpmM=ocrText.match(/(\d{2,3})\s*(bpm|♩|=)/i);
+  if(bpmM)state.bpm=Math.max(40,Math.min(240,+bpmM[1]));
+  /* note detection: dark blobs on the staff */
+  const cv=el("canvas");const W=900,H=Math.round(900*img.height/img.width);
+  cv.width=W;cv.height=H;const x=cv.getContext("2d");x.drawImage(img,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data;
+  const dark=(px,py)=>{const i=(py*W+px)*4;return d[i]+d[i+1]+d[i+2]<300};
+  /* find staff line rows */
+  const rowDark=[];for(let py=0;py<H;py++){let c=0;
+   for(let px=0;px<W;px+=3)if(dark(px,py))c++;rowDark.push(c)}
+  const lines=[];for(let py=2;py<H-2;py++)
+   if(rowDark[py]>W*.18&&rowDark[py]>=rowDark[py-1]&&rowDark[py]>=rowDark[py+1])
+    if(!lines.length||py-lines[lines.length-1]>4)lines.push(py);
+  const events=[];
+  if(lines.length>=5){const top=lines[0],gap=(lines[4]-lines[0])/4||10;
+   const seen=new Set();
+   for(let px=10;px<W-10;px+=4)for(let py=Math.max(0,top-gap*3);py<Math.min(H,lines[4]+gap*3);py+=3){
+    if(!dark(px,py))continue;
+    let blob=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)
+     if(px+dx<W&&py+dy<H&&py+dy>=0&&dark(px+dx,py+dy))blob++;
+    if(blob<22)continue;
+    const stepIdx=Math.round((top-py)/(gap/2));
+    const key=Math.round(px/26)+":"+stepIdx;
+    if(seen.has(key))continue;seen.add(key);
+    const scale=[0,2,4,5,7,9,11];
+    const midi=77+Math.floor(stepIdx/7)*12+scale[((stepIdx%7)+7)%7]-(stepIdx<0?12:0);
+    events.push({step:events.length*2,midi:Math.max(36,Math.min(96,midi)),dur:2})}}
+  sheetEvents=events.slice(0,256);
+  sheetName=(ocrText.split("\n").find(t=>t.trim().length>2)||f.name.replace(/\.[^.]+$/,"")).trim().slice(0,40);
+  save();render();
+  toast(sheetEvents.length?("Sheet read: "+sheetEvents.length+" notes"+(bpmM?", "+state.bpm+" BPM":"")+". Press play — it plays live.")
+   :"No notes detected. Use a clear, straight-on photo of printed sheet music.")};
+ inp.click()}
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
- const demo=el("button",null,"Try Demo Melody");demo.onclick=demoSheet;
+ const demo=el("button",null,"📷 Upload Sheet Music Photo");demo.onclick=uploadSheetPhoto;
  const mode=el("select");[["melody","Melody / single instrument"],["poly","Piano / chords (poly)"]].forEach(([v,l])=>{
   const o=el("option",null,l);o.value=v;if(v===sheetMode)o.selected=true;mode.appendChild(o)});
  mode.onchange=()=>sheetMode=mode.value;
