@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v81</title>
+<title>Music Studio v82</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2034,6 +2034,59 @@ function showSampleLibrary(){const m=el("div","sheetmenu");m.id="samplelib";
  const imp=el("button","menubtn","📦 Import Sample Pack");imp.onclick=()=>{m.remove();importSamplePack()};m.append(imp);
  const c=el("button","menubtn","Close");c.onclick=()=>m.remove();m.append(c);
  document.body.append(m)}
+
+function showLoopLibrary(){screen="tracks";render();
+ const panel=el("div");panel.id="looppanel";
+ panel.style.cssText="position:fixed;right:0;top:52px;bottom:0;width:min(360px,72vw);background:#1c1c1e;z-index:60;overflow:auto;padding:10px;border-left:1px solid #444";
+ const tabs=el("div");tabs.style.cssText="display:flex;gap:6px;margin-bottom:8px";
+ ["Loops","Files"].forEach((t,i)=>{const b=el("button","menubtn",t);b.style.flex="1";
+  if(i===0)b.style.background="#0a84ff";tabs.append(b)});panel.append(tabs);
+ const search=el("input");search.placeholder="Search loops";search.style.cssText="width:100%;padding:9px;border-radius:8px;border:1px solid #444;background:#2c2c2e;color:#fff;margin-bottom:8px";
+ panel.append(search);
+ const filters=el("div");filters.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px";
+ ["All","Jazz","Funk","Soul","Hip Hop","Metal","Classical","Rock","Blues"].forEach(g=>{
+  const b=el("button","menubtn",g);b.style.cssText="padding:5px 10px;font-size:12px";
+  b.onclick=()=>draw(g==="All"?"":g.toLowerCase());filters.append(b)});panel.append(filters);
+ const list=el("div");panel.append(list);
+ const hint=el("p","","Tap-hold a loop, drag it onto a track in the song, let go. Blue = audio loop, green = MIDI.");
+ hint.style.cssText="color:#aaa;font-size:12px";panel.append(hint);
+ const close=el("button","menubtn","Close");close.onclick=()=>panel.remove();panel.append(close);
+ function draw(filter){list.innerHTML="";
+  const items=[...SAMPLE_LIBRARY.map(it=>({name:it.name,genre:it.genre,src:it.src,audio:true})),
+   ...BUILTIN_LOOPS.map(l=>({name:l.name,genre:l.genre+" "+l.inst,builtin:l,audio:false})),
+   ...packLoops.map(l=>({name:l.name,genre:l.tags||"",buf:l.buf,audio:true}))];
+  items.filter(it=>(!filter||it.genre.includes(filter))&&
+   (!search.value||it.name.toLowerCase().includes(search.value.toLowerCase())))
+  .sort((a,b)=>a.name.localeCompare(b.name))
+  .forEach(it=>{const row=el("div");
+   row.style.cssText="display:flex;align-items:center;gap:8px;padding:9px;border-bottom:1px solid #333;color:#fff;touch-action:none;cursor:grab";
+   row.innerHTML="<span style='color:"+(it.audio?"#64d2ff":"#30d158")+"'>●</span><span style='flex:1'>"+it.name+
+    "<br><small style='color:#aaa'>"+it.genre+"</small></span><span>♡</span>";
+   row.onpointerdown=e=>{e.preventDefault();
+    const ghost=row.cloneNode(true);
+    ghost.style.cssText="position:fixed;z-index:99;width:220px;background:#2c2c2e;border:2px solid #0a84ff;border-radius:10px;padding:8px;pointer-events:none;opacity:.92";
+    document.body.append(ghost);
+    const move=ev=>{ghost.style.left=(ev.clientX-110)+"px";ghost.style.top=(ev.clientY-24)+"px"};
+    move(e);
+    const up=async ev=>{document.removeEventListener("pointermove",move);
+     document.removeEventListener("pointerup",up);ghost.remove();
+     if(ev.clientX>innerWidth-370&&panel.contains(document.elementFromPoint(ev.clientX,ev.clientY)))return;
+     ensureCtx();
+     if(it.src){await loadLibrarySample(SAMPLE_LIBRARY.find(x=>x.name===it.name),true)}
+     else if(it.buf){const tr=newTrack("audio",it.name);tr.audio=true;tr.audioDur=it.buf.duration;
+      audioBuffers[tr.id]=it.buf;tr.peaks=Array(128).fill(.5);state.tracks.push(tr);
+      state.sel=state.tracks.length-1;save();screen="tracks";render();toast(it.name+" dropped into song")}
+     else if(it.builtin){const tr=newTrack(it.builtin.inst,it.name);tr.builtin=it.builtin;
+      it.builtin.notes.forEach((m,i)=>{tr.notes[i*4]=[m]});
+      for(let rep=1;rep<4;rep++)for(let step=0;step<32;step++)
+       if(tr.notes[step])tr.notes[rep*32+step]=[...tr.notes[step]];
+      await renderLoopAudio(tr);state.tracks.push(tr);
+      state.sel=state.tracks.length-1;save();screen="tracks";render();toast(it.name+" dropped into song")}};
+    document.addEventListener("pointermove",move);
+    document.addEventListener("pointerup",up)};
+   list.append(row)})}
+ search.oninput=()=>draw("");
+ draw("");document.body.append(panel)}
 function renderSheet(){const stage=el("div","stage");stage.style.overflowY="auto";app.appendChild(stage);
  const head=el("div","barTabs");head.style.flexWrap="wrap";
  const up=el("button","on","📁 Upload Song");up.onclick=uploadForSheet;
@@ -2609,7 +2662,7 @@ function showEq(tr){sheet("EQ — "+tr.name,card=>{
   b.onclick=()=>{tr.fx.eq=[...vals];save();document.querySelector(".sheet").remove();showEq(tr)};
   card.appendChild(b)})})}
 function showMainMenu(){sheet("Music Studio",card=>{
- [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
+ [["🎸 My Songs",()=>{screen="songs";render()}],["🎚️ Mixer + EQ",()=>{showMixer()}],["🎼 Audio → MIDI (keep audio)",()=>{audioToMidi()}],["📦 Sample Library",()=>{showSampleLibrary()}],["🔁 Loop Library (drag & drop)",()=>{showLoopLibrary()}],["📦 Import Sample Pack",()=>{importSamplePack()}],["🎹 Instruments",()=>{screen="instruments";render()}],["☰ Tracks",()=>{screen="tracks";render()}],
   ["🔁 Live Loops",()=>{screen="loops";render()}],["📚 Sound Library ("+allPresets().length+" sounds)",()=>{screen="library";render()}],
   
   ["🌐 Free Sounds on the Internet",()=>{libCat="🌐 Free on the Internet";screen="library";render()}],
