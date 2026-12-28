@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v11</title>
+<title>Music Studio v12</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,7 +23,7 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer;tou
 .seg{position:absolute;left:50%;transform:translateX(-50%);display:flex;background:#2c2c31;border-radius:9px;padding:2px}
 .seg button{padding:6px 14px;white-space:nowrap;border-radius:7px;font-size:13px;font-weight:700;letter-spacing:.4px;color:#d8d8de}
 .seg button.on{background:#636368;color:#fff}
-.cards{flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 9vw 6px;align-items:stretch;scrollbar-width:none}
+.cards{user-select:none;-webkit-user-select:none;flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 9vw 6px;align-items:stretch;scrollbar-width:none}
 .cards::-webkit-scrollbar{display:none}
 .card{scroll-snap-align:center;flex:0 0 84vw;max-width:820px;background:linear-gradient(170deg,#26262c,#1e1e23);border-radius:18px;padding:18px 30px 14px;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .cardMain{flex:1;display:flex;align-items:center;gap:22px;min-height:0}
@@ -478,7 +478,7 @@ async function playSampledDrum(kit,name,t,vol,dest){
 
 
 const PHOTOS={piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
-const PHOTO_POS={world:"45% 50%",recorder:"94% 50%",choir:"94% 50%"};
+const PHOTO_POS={world:"38% 50%",recorder:"94% 50%",choir:"94% 50%"};
 function cardArt(id){if(PHOTOS[id])return `<img src="${PHOTOS[id]}" alt="" style="width:100%;max-width:340px;aspect-ratio:1.5;object-fit:cover;object-position:${PHOTO_POS[id]||"50% 50%"};border-radius:6px;mix-blend-mode:screen">`;return ART[id]||ART.library}
 let combo=0,comboTimer=null;
 function popLabel(x,y,text){const p=el("div",null,text);p.style.cssText=`position:fixed;left:${x}px;top:${y}px;transform:translate(-50%,-100%);font-weight:900;font-size:19px;color:#ffd60a;text-shadow:0 2px 8px #000;z-index:70;pointer-events:none;transition:all .7s`;
@@ -607,8 +607,8 @@ function renderKit(stage){const wrap=el("div");wrap.style.cssText="flex:1;displa
  pieces.forEach(([name,x,y,w,h])=>{const d=el("div");d.title=name;
   d.style.cssText=`position:absolute;left:${x-w/2}%;top:${y-h/2}%;width:${w}%;height:${h}%;border-radius:50%;cursor:pointer;border:none`;
 
-  d.addEventListener("pointerdown",e=>{e.preventDefault();d.style.background="radial-gradient(circle,rgba(255,214,10,.8),rgba(255,214,10,.15) 70%)";
-   drumOn(name);setTimeout(()=>{d.style.background=""},260)});
+  d.addEventListener("pointerdown",e=>{e.preventDefault();d.style.background="radial-gradient(circle,rgba(255,214,10,.95),rgba(255,214,10,.35) 65%,rgba(255,214,10,0) 78%)";
+   drumOn(name);setTimeout(()=>{d.style.background=""},480)});
   photo.append(d)});
  const bar2=el("div");bar2.style.cssText="position:absolute;right:10px;bottom:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
  const kitBtn=el("button","stripBtn","🥁 Drum Kit: "+(drumTrack().preset&&drumTrack().preset.kit?drumTrack().preset.kit:"Synth"));
