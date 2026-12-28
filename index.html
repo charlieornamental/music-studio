@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v50</title>
+<title>Music Studio v51</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -392,7 +392,11 @@ function scheduleStep(step,t){
   (tr.notes[step]||[]).forEach(m=>{if(tr.preset&&tr.preset.customInst)playCustomNote(tr.preset.customInst,m,t,tr.vol,dest);else if(tr.preset&&tr.preset.sampled)playSampled(tr.preset,m,t,tr.vol,dest);
    else playNote(actx,dest,tr.inst,m,t,tr.vol,tr.preset)});
   (tr.drums[step]||[]).forEach(d=>{if(tr.preset&&tr.preset.kit)playSampledDrum(tr.preset.kit,d,t,tr.vol,dest).then(ok=>{if(!ok)playDrum(actx,dest,d,t,tr.vol,tr.preset)});
-   else playDrum(actx,dest,d,t,tr.vol,tr.preset)});});
+   else playDrum(actx,dest,d,t,tr.vol,tr.preset)});
+  if(tr.audio&&step===0&&audioBuffers[tr.id]){const src=actx.createBufferSource();
+   src.buffer=audioBuffers[tr.id];src.loop=true;
+   const g=actx.createGain();g.gain.value=tr.vol;src.connect(g);g.connect(dest);
+   src.start(t);src.stop(t+totalSteps()*stepDur())}});
  uiTimers.push(setTimeout(()=>{curStep=step;paintPlayhead()},Math.max(0,(t-actx.currentTime)*1000)))}
 function startTransport(){ensureCtx();if(playing)return;playing=true;nextStep=0;nextTime=actx.currentTime+.07;
  schedTimer=setInterval(()=>{while(nextTime<actx.currentTime+.15){scheduleStep(nextStep,nextTime);nextTime+=stepDur();nextStep=(nextStep+1)%totalSteps()}},27);render()}
@@ -1074,15 +1078,28 @@ function bufferToWav(buf){const ch=Math.min(2,buf.numberOfChannels),len=buf.leng
   const s=Math.max(-1,Math.min(1,buf.getChannelData(c)[i]));
   v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
  return new Blob([out],{type:"audio/wav"})}
+const audioBuffers={};
 function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*";
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;ensureCtx();
-  try{const buf=await actx.decodeAudioData(await f.arrayBuffer());const src=actx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(master);src.start();
-   toast("Imported "+f.name+" — looping now. Reload page to stop it.");}catch(e){toast("Could not read that audio file.")}};
+  try{const buf=await actx.decodeAudioData(await f.arrayBuffer());
+   const tr=newTrack("audio",f.name.replace(/\.[^.]+$/,""));
+   tr.audio=true;tr.audioDur=buf.duration;
+   const ch=buf.getChannelData(0),peaks=[];
+   for(let i=0;i<128;i++){let mx=0;const a=Math.floor(i/128*ch.length),b=Math.floor((i+1)/128*ch.length);
+    for(let j=a;j<b;j+=Math.max(1,Math.floor((b-a)/64)))mx=Math.max(mx,Math.abs(ch[j]));
+    peaks.push(+mx.toFixed(3))}
+   tr.peaks=peaks;audioBuffers[tr.id]=buf;
+   state.tracks.push(tr);state.sel=state.tracks.length-1;screen="tracks";save();render();
+   toast("Audio track added: "+tr.name+" — plays in the multitrack with MIDI tracks. Mixer/EQ/FX apply.");
+  }catch(e){toast("Could not read that audio file.")}};
  inp.click()}
 
 /* ===== tracks screen, like the video ===== */
 let clipboard=null;
-function regionCanvas(tr){const c=el("canvas");c.width=640;c.height=60;const x=c.getContext("2d");x.fillStyle="rgba(255,255,255,.75)";
+function regionCanvas(tr){const c=el("canvas");c.width=640;c.height=60;const x=c.getContext("2d");
+ if(tr.audio&&tr.peaks){x.fillStyle="rgba(255,255,255,.85)";
+  tr.peaks.forEach((p,i)=>{const h=Math.max(2,p*54);x.fillRect(i*5,30-h/2,3.4,h)});return c}
+ x.fillStyle="rgba(255,255,255,.75)";
  const n=totalSteps();for(let s=0;s<n;s++){const px=s/n*640;
   (tr.notes[s]||[]).forEach(m=>x.fillRect(px,52-((m-24)%48),5,2.4));
   (tr.drums[s]||[]).forEach((d,i)=>x.fillRect(px,8+i*8,5,2.4))}return c}
