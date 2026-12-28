@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v43</title>
+<title>Music Studio v44</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -599,8 +599,11 @@ async function playSampled(preset,midi,t,vol,dest){
  let best=null,bd=1e9;inst.notes.forEach(n=>{const d=Math.abs(noteMidi(n)-midi);if(d<bd){bd=d;best=n}});
  const base=inst.base||("https://nbrosowsky.github.io/tonejs-instruments/samples/"+inst.id+"/");
  try{const buf=await loadSample(base+best+".mp3");const src=actx.createBufferSource();src.buffer=buf;
-  src.playbackRate.value=Math.pow(2,(midi-noteMidi(best))/12);
-  const g=actx.createGain();g.gain.value=vol;src.connect(g);g.connect(dest||master);src.start(Math.max(t,actx.currentTime));registerVoice(midi,src,g);return true}catch(e){return false}}
+  src.playbackRate.value=Math.pow(2,(midi-noteMidi(best))/12)*(1+(Math.random()-.5)*.0015);
+  const g=actx.createGain();const humanVol=vol*(0.88+Math.random()*.24);
+  g.gain.setValueAtTime(0.0001,Math.max(t,actx.currentTime));
+  g.gain.exponentialRampToValueAtTime(Math.max(.001,humanVol),Math.max(t,actx.currentTime)+.012);
+  src.connect(g);g.connect(dest||master);src.start(Math.max(t,actx.currentTime));registerVoice(midi,src,g);return true}catch(e){return false}}
 async function playSampledDrum(kit,name,t,vol,dest){
  const file={Kick:"kick",Snare:"snare",Hat:"hihat",Clap:"snare",Tom:"tom1",Crash:"hihat"}[name];
  try{const buf=await loadSample("https://tonejs.github.io/audio/drum-samples/"+kit+"/"+file+".mp3");
