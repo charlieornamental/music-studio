@@ -2,7 +2,13 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v2</title>
+<title>Music Studio v3</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#101013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#101013;--card:#26262c;--bar:#1b1b1f;--line:#34343c;--txt:#f5f5f7;--mut:#9a9aa3;--blue:#0a84ff;--red:#ff3b30;--grn:#30d158;--region:#1e7a24;--region2:#2ee62e}
@@ -301,7 +307,10 @@ function recordNote(midi){if(!recArm||!playing||curStep<0)return;const tr=selTra
 function recordDrum(d){if(!recArm||!playing||curStep<0)return;const tr=drumTrack(),s=qStep(),a=tr.drums[s]=tr.drums[s]||[];
  if(!a.includes(d)){a.push(d);save()}}
 function drumTrack(){let t=state.tracks.find(x=>x.inst==="drums");if(!t){t=mkTrack("drums");state.tracks.push(t)}return t}
-function selectInstrument(id,mode){ensureCtx();
+function goFullscreen(){try{const e=document.documentElement;
+ if(e.requestFullscreen&&!document.fullscreenElement)e.requestFullscreen({navigationUI:"hide"}).catch(()=>{});
+ if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{})}catch(err){}}
+function selectInstrument(id,mode){ensureCtx();goFullscreen();
  if(id==="library"){screen="library";render();return}
  if(id==="external"&&mode==="import"){importAudio();return}
  if(id==="recorder"||mode==="recorder"){playMode="recorder";screen="play";render();return}
@@ -403,6 +412,7 @@ function transportBar(){const bar=el("div","tbar");
  const mb=el("button","tb"+(state.metro?"":" off"),"△");mb.id="metroBtn";mb.title="Metronome";mb.onclick=()=>{state.metro=!state.metro;save();render()};bar.appendChild(mb);
  const undo=el("button","tb","↩");undo.onclick=()=>{const s=undoStack.pop();if(s){state=JSON.parse(s);save();render();toast("Undone.")}else toast("Nothing to undo.")};bar.appendChild(undo);
  bar.appendChild(el("div","sp"));
+ const fs=el("button","tb","⛶");fs.title="Fullscreen";fs.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else goFullscreen()};bar.appendChild(fs);
  const gear=el("button","tb","⚙");gear.onclick=showSettings;bar.appendChild(gear);
  return bar}
 function ruler(){const r=el("div","ruler");r.innerHTML=`<div id="recStrip"></div>`;
@@ -473,7 +483,7 @@ function instStrip(dark){const s=el("div","instStrip"+(dark?" dark":""));
 
 function renderKeys(stage){const tr=selTrack();stage.appendChild(instStrip(tr&&tr.inst!=="piano"));
  const wrap=el("div");wrap.style.cssText="flex:1;display:flex;align-items:center;justify-content:center;background:#0b0b0e;min-height:0;overflow:hidden";
- const photo=el("div");photo.style.cssText="position:relative;width:min(100%,calc((100dvh - 150px)*1.777));aspect-ratio:16/9;background:url(img/piano.jpg) center/cover;touch-action:none;user-select:none";
+ const photo=el("div");photo.style.cssText="position:relative;width:min(100vw,calc((100dvh - 118px)*1.777));aspect-ratio:16/9;background:url(img/piano.jpg) center/cover;touch-action:none;user-select:none";
  wrap.appendChild(photo);stage.appendChild(wrap);
  /* zones measured from the generated piano photo: 21 white keys C..B x3, blacks after C D F G A */
  const base=(octave+1)*12,whiteSemi=[0,2,4,5,7,9,11];let gliss=false,lastMidi=null;
@@ -498,7 +508,7 @@ function renderKeys(stage){const tr=selTrack();stage.appendChild(instStrip(tr&&t
 
 
 function renderKit(stage){const wrap=el("div");wrap.style.cssText="flex:1;display:flex;align-items:center;justify-content:center;background:#0b0b0e;min-height:0;overflow:hidden;position:relative";
- const photo=el("div");photo.style.cssText="position:relative;width:min(100%,calc((100dvh - 130px)*1.777));aspect-ratio:16/9;background:url(img/drums.jpg) center/cover;touch-action:none;user-select:none";
+ const photo=el("div");photo.style.cssText="position:relative;width:min(100vw,calc((100dvh - 96px)*1.777));aspect-ratio:16/9;background:url(img/drums.jpg) center/cover;touch-action:none;user-select:none";
  wrap.appendChild(photo);stage.appendChild(wrap);
  /* tap zones measured on the generated kit photo */
  const pieces=[["Crash",29,11,24,20],["Crash",79,18,27,24],["Hat",17,42,21,22],["Tom",40,33,17,24],["Tom",59,31,18,25],
