@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v83</title>
+<title>Music Studio v84</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -207,7 +207,9 @@ body{background:#101013}
 .actionBar button{color:#f0f0f4;font-weight:600;padding:9px 17px}
 .tracksStage{background:linear-gradient(180deg,#1b1b20,#141418)}
 .thead{background:linear-gradient(180deg,#2e2e35,#232329);border-right:1px solid #000}
-.region{background:linear-gradient(180deg,#3fae4a,#2c8a38);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.region{background:linear-gradient(180deg,#46b04e,#2f9440);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.region.audio{background:linear-gradient(180deg,#2f7fd0,#1c5fa8)}
+.region canvas{width:100%;height:calc(100% - 14px);display:block}
 .region.sel{background:linear-gradient(180deg,#54c95e,#35a544);border-color:#b8ffc0}
 .stripBtn{background:linear-gradient(180deg,#45454f,#2e2e36);border:1px solid rgba(0,0,0,.7);border-radius:9px;color:#f2f2f5;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 .stripBtn.on{background:linear-gradient(180deg,#0a84ff,#0066d6);color:#fff}
@@ -1198,12 +1200,15 @@ function importAudio(){const inp=el("input");inp.type="file";inp.accept="audio/*
 /* ===== tracks screen, like the video ===== */
 let clipboard=null;
 function regionCanvas(tr){const c=el("canvas");c.width=640;c.height=60;const x=c.getContext("2d");
- if(tr.audio&&tr.peaks){x.fillStyle="rgba(255,255,255,.85)";
-  tr.peaks.forEach((p,i)=>{const h=Math.max(2,p*54);x.fillRect(i*5,30-h/2,3.4,h)});return c}
- x.fillStyle="rgba(255,255,255,.75)";
- const n=totalSteps();for(let s=0;s<n;s++){const px=s/n*640;
-  (tr.notes[s]||[]).forEach(m=>x.fillRect(px,52-((m-24)%48),5,2.4));
-  (tr.drums[s]||[]).forEach((d,i)=>x.fillRect(px,8+i*8,5,2.4))}return c}
+ if(tr.audio&&tr.peaks){x.strokeStyle="rgba(255,255,255,.95)";x.lineWidth=1.4;x.beginPath();
+  tr.peaks.forEach((p,i)=>{const px=i/(tr.peaks.length-1)*640,h=Math.max(2,p*26);
+   x.moveTo(px,30-h);x.lineTo(px,30+h)});x.stroke();return c}
+ const n=totalSteps();
+ for(let s=0;s<n;s++){const px=s/n*640;
+  (tr.notes[s]||[]).forEach(m=>{x.fillStyle="#fff";
+   x.beginPath();x.roundRect(px,54-((m-24)%48),Math.max(6,640/n*.8),3.4,1.7);x.fill()});
+  (tr.drums[s]||[]).forEach((d,i)=>{x.fillStyle="#fff";
+   x.beginPath();x.arc(px+3,10+i*9,2.6,0,7);x.fill()})}return c}
 
 function showTrackSheet(i){state.sel=i;const tr=selTrack();save();
  sheet("Track — "+tr.name,card=>{
@@ -1301,7 +1306,7 @@ function renderTracks(){const stage=el("div","tracksStage");app.appendChild(stag
   const m=el("button",tr.mute?"on":"","M");m.onclick=e=>{e.stopPropagation();tr.mute=!tr.mute;save();render()};
   const s=el("button",tr.solo?"on":"","S");s.onclick=e=>{e.stopPropagation();tr.solo=!tr.solo;save();render()};
   ms.append(m,s);head.appendChild(ms);head.onclick=()=>showTrackSheet(i);
-  const lane=el("div","tlane");lane.style.setProperty("--bars",state.bars);const reg=el("div","region"+(i===state.sel?" sel":""));
+  const lane=el("div","tlane");lane.style.setProperty("--bars",state.bars);const reg=el("div","region"+(tr.audio?" audio":"")+(i===state.sel?" sel":""));
   reg.appendChild(el("div","rname",tr.name));reg.appendChild(regionCanvas(tr));
   let dragX=null,dragged=false;
   reg.addEventListener("pointerdown",e=>{dragX=e.clientX;dragged=false;reg.setPointerCapture(e.pointerId)});
