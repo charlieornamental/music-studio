@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Music Studio v95</title>
+<title>Music Studio v96</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -297,6 +297,7 @@ const CARDS=[
 {id:"choir",title:"CHOIR & VOICE",desc:"Choirs, voices and vocal pads you can play like keys.",track:"Choir Ah",ico:"🎤",oct:4,subs:[["🎤","Choir","photo"],["😮","Soft Ooh","photo"],["⛪","Cathedral","photo"],["•••","More Sounds","library"]]},
 {id:"sheetmusic",title:"SHEET MUSIC",desc:"Turn any song into sheet music. Hear playback, follow the falling notes, download the score.",ico:"🎼",subs:[["🎼","Song to Sheet","sheet"],["📁","Upload Song","sheet"],["⬇","Download Score","sheet"],["•••","More","sheet"]]},
 {id:"aicreator",title:"AI SONG CREATOR",desc:"Type a prompt and a full multitrack song is arranged automatically from our own sampled instruments.",ico:"✨",subs:[["✨","Arrange from Prompt","arrange"],["🎸","Jazz Metal","arrange"],["🥁","Funk Groove","arrange"],["•••","More Sounds","library"]]},
+{id:"mindmidi",title:"MIND MIDI",desc:"Hum your melody - Mind MIDI hears the notes, finds key and tempo, and builds the full song around your hum.",ico:"🧠",subs:[["🎤","Hum to Song","mindmidi"],["👆","Tap Tempo","mindmidi"],["🧠","EEG Brain MIDI","mindmidi"],["•••","More Sounds","library"]]},
 {id:"external",title:"EXTERNAL",desc:"Play and record third-party instruments directly into your GarageBand song.",ico:"➡️",subs:[["📥","Import Audio","import"],["🎹","Open MIDI File","openmidi"],["🎤","Microphone","recorder"],["•••","More Sounds","library"]]},
 {id:"samplelib",title:"SAMPLE LIBRARY",desc:"Audio files, full songs, loops and MIDI in instrument folders. Drag loops into your song.",ico:"📦",subs:[["📦","Audio + MIDI","samplelib"],["🔁","Drag Loops","looplib"],["🎹","Instrument Folders","samplelib"],["•••","More","samplelib"]]},
 {id:"library",title:"SOUND LIBRARY",desc:"Download additional sounds, loops, and instruments.",ico:"📚",subs:[["🎹","Keyboards","library"],["🥁","Drums","library"],["🎸","Guitars","library"],["•••","All Sounds","library"]]}];
@@ -507,13 +508,14 @@ function renderBrowser(){const w=el("div","browser");
  const top=el("div","browTop");const back=el("button","back","‹ Back");back.onclick=()=>{screen="tracks";render()};
  top.appendChild(back);top.appendChild(segBar());w.appendChild(top);
  const cards=el("div","cards");
- const ORDER=["piano","samplelib","sheetmusic","aicreator","drums","amp","recorder","strings","bass","guitar","world","drummer","external","library","synth","sax","brass","sampler","choir"];
+ const ORDER=["piano","samplelib","sheetmusic","aicreator","mindmidi","drums","amp","recorder","strings","bass","guitar","world","drummer","external","library","synth","sax","brass","sampler","choir"];
  const ordered=ORDER.map(id=>cardOf(id)).filter(Boolean);
  ordered.forEach((c,i)=>{const card=el("div","card");
   const main=el("div","cardMain",`<div class="cardArt">${cardArt(c.id)}</div><div><h1>${c.title}</h1><p>${c.desc}</p></div>`);
   main.onclick=()=>{if(c.id==="samplelib"){showSampleLibrary()}
    else if(c.id==="sheetmusic"){screen="sheet";render()}
    else if(c.id==="aicreator"){showArranger()}
+   else if(c.id==="mindmidi"){showMindMidi()}
    else selectInstrument(c.id,c.id==="library"?"library":c.id==="drummer"?"drummer":undefined)};
   card.appendChild(main);
   const subs=el("div","cardSubs");
@@ -536,6 +538,7 @@ function handleSub(c,label,mode){
  if(mode==="drummer"){selectInstrument("drums","drummer");return}
  if(mode==="sheet"){screen="sheet";render();return}
  if(mode==="arrange"){showArranger();return}
+ if(mode==="mindmidi"){showMindMidi();return}
  if(mode==="notesampler"){showNoteSampler();return}
  if(mode.startsWith("fret-")){fretKind=mode.slice(5);selectInstrument(c.id,"fret");
   const smp={electric:"Sampled Electric Guitar",acoustic:"Sampled Acoustic Guitar",bass:"Sampled Electric Bass",violin:"Sampled Violin"}[fretKind];
@@ -633,7 +636,7 @@ async function playSampledDrum(kit,name,t,vol,dest){
   const g=actx.createGain();g.gain.value=vol;src.connect(g);g.connect(dest||master);src.start(Math.max(t,actx.currentTime));return true}catch(e){return false}}
 
 
-const PHOTOS={samplelib:"img/sampler.jpg",sheetmusic:"img/card-keys.jpg",aicreator:"img/synth.jpg",piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
+const PHOTOS={samplelib:"img/sampler.jpg",sheetmusic:"img/card-keys.jpg",aicreator:"img/synth.jpg",mindmidi:"img/synth.jpg",piano:"img/card-keys.jpg",drums:"img/card-snare.jpg",amp:"img/card-amp.jpg",bass:"img/bass.jpg",guitar:"img/acoustic.jpg",strings:"img/violin.jpg",world:"img/strings-world.jpg",recorder:"img/strings-world.jpg",drummer:"img/kit2.jpg",synth:"img/synth.jpg",sax:"img/sax.jpg",brass:"img/horns.jpg",sampler:"img/sampler.jpg",choir:"img/strings-world.jpg"};
 const PHOTO_POS={world:"38% 50%",recorder:"94% 50%",choir:"94% 50%"};
 function cardArt(id){if(PHOTOS[id])return `<img src="${PHOTOS[id]}" alt="" style="width:100%;max-width:340px;aspect-ratio:1.5;object-fit:cover;object-position:${PHOTO_POS[id]||"50% 50%"};border-radius:6px;mix-blend-mode:screen">`;return ART[id]||ART.library}
 let combo=0,comboTimer=null;
@@ -2889,6 +2892,168 @@ async function exportWav(){toast("Rendering your song to WAV…");
  const buf=await off.startRendering(),a=el("a");
  a.href=URL.createObjectURL(wavBlob(buf));a.download="music-studio-song.wav";a.click();
  toast("WAV exported — check your downloads.")}
+/* ===== MIND MIDI v96: hum -> MIDI -> song builder (additive; existing studio untouched) =====
+   Honest ceiling: basic headphones are speakers only and cannot read brainwaves.
+   Today: voice/hum pitch detection + tap tempo. Future: EEG sensor (Muse/OpenBCI)
+   plugs into MindInput.eeg with Jawanza's 2015 Brain MIDI band mapping. */
+const BRAIN_MIDI_MAP={delta:{hz:"0.5-4",inst:"strings",label:"Delta -> Cello"},theta:{hz:"4-8",inst:"strings",label:"Theta -> Cello"},
+ alpha:{hz:"8-13",inst:"piano",label:"Alpha -> Piano"},beta:{hz:"13-30",inst:"strings",label:"Beta -> Violin"},
+ gamma:{hz:"30+",inst:"strings",label:"Gamma -> Violin"}};
+const MindInput={voice:{label:"Voice / Hum (mic)",ready:true},tap:{label:"Tap Tempo",ready:true},
+ eeg:{label:"EEG Headband (Muse / OpenBCI)",ready:false,needs:"sensor hardware - headphones alone cannot read brainwaves"}};
+const MM={events:[],recording:false,stream:null,analyser:null,raf:0,cur:null,curStart:0,hist:[],snap:true,monitor:false,
+ lead:"sax",analysis:null,taps:[],lastNoteShown:null};
+function mmPitch(buf,sr){let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<0.012)return null;
+ let r1=0,r2=buf.length-1;const th=0.2;
+ for(let i=0;i<buf.length/2;i++)if(Math.abs(buf[i])<th){r1=i;break}
+ for(let i=1;i<buf.length/2;i++)if(Math.abs(buf[buf.length-i])<th){r2=buf.length-i;break}
+ const b=buf.slice(r1,r2);if(b.length<512)return null;
+ const c=new Float32Array(b.length);
+ for(let lag=0;lag<b.length;lag++){let s=0;for(let i=0;i<b.length-lag;i++)s+=b[i]*b[i+lag];c[lag]=s}
+ let d=0;while(d<c.length-1&&c[d]>c[d+1])d++;
+ let maxv=-1,maxp=-1;for(let i=d;i<c.length;i++)if(c[i]>maxv){maxv=c[i];maxp=i}
+ if(maxp<=0||maxv<=0)return null;
+ let T0=maxp;const x1=c[T0-1]||0,x2=c[T0],x3=c[T0+1]||0,a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;
+ if(a)T0=T0-bb/(2*a);
+ const f=sr/T0;if(f<65||f>1200)return null;
+ return 69+12*Math.log2(f/440)}
+function mmMedian(a){const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]}
+function mmAnalyze(events){
+ if(!events||events.length<3)return null;
+ const onsets=events.map(e=>e.t);let bpm=state.bpm;
+ const iois=[];for(let i=1;i<onsets.length;i++){const d=onsets[i]-onsets[i-1];if(d>0.18&&d<2.2)iois.push(d)}
+ if(iois.length>=2){let b=60/mmMedian(iois);while(b<60)b*=2;while(b>160)b/=2;bpm=Math.round(b)}
+ const pc=new Array(12).fill(0);events.forEach(e=>{pc[((e.midi%12)+12)%12]+=Math.max(0.15,e.dur||0.3)});
+ const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+ const MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+ let best={score:-1e9,root:0,minor:false};
+ for(let r=0;r<12;r++){let sm=0,sn=0;for(let i=0;i<12;i++){sm+=pc[(r+i)%12]*MAJ[i];sn+=pc[(r+i)%12]*MIN[i]}
+  if(sm>best.score)best={score:sm,root:r,minor:false};
+  if(sn>best.score)best={score:sn,root:r,minor:true}}
+ const scale=best.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+ const snapMidi=m=>{if(!MM.snap)return m;let bd=99,bm=m;
+  for(let o=-1;o<=1;o++)scale.forEach(s=>{const cand=m-(((m-best.root)%12)+12)%12+s+o*12;
+   const cand2=cand;if(Math.abs(cand2-m)<bd){bd=Math.abs(cand2-m);bm=cand2}});
+  return bm};
+ const spb=60/bpm/4,t0=events[0].t;
+ const notes=events.map(e=>({step:Math.max(0,Math.round((e.t-t0)/spb)),midi:snapMidi(Math.round(e.midi)),
+  durSteps:Math.max(1,Math.round((e.dur||0.3)/spb))})).filter((n,i,a)=>i===0||n.step!==a[i-1].step||n.midi!==a[i-1].midi);
+ const bars=Math.max(4,Math.min(16,Math.ceil((Math.max(...notes.map(n=>n.step+n.durSteps)))/16)));
+ return{bpm,root:best.root,minor:best.minor,scale,notes,bars,
+  keyName:NOTE_NAMES[best.root]+(best.minor?" minor":" major")}}
+function mmHarmony(notes,an){return notes.map(n=>{const rel=((n.midi-an.root)%12+12)%12;
+ let deg=an.scale.indexOf(rel);if(deg<0)deg=0;
+ const hDeg=deg+2,hOct=Math.floor(hDeg/an.scale.length);
+ const base=n.midi-rel;return{step:n.step,midi:base+an.scale[hDeg%an.scale.length]+hOct*12,durSteps:n.durSteps}})}
+function mmBuildSong(){
+ const an=MM.analysis||mmAnalyze(MM.events);if(!an){toast("Hum a few notes first.");return}
+ MM.analysis=an;snapshot();ensureCtx();
+ const typed=(MM.typed||"").toLowerCase();
+ const want=k=>!typed||typed.includes(k);
+ state.bpm=an.bpm;if(state.bars<an.bars)state.bars=an.bars;
+ const prog=an.minor?[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]]:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]];
+ const added=[];
+ const leadInst=MM.lead||"sax";
+ const hum=mkTrack(leadInst);hum.name="🧠 Mind Hum";
+ an.notes.forEach(n=>put(hum,n.step,[n.midi]));added.push(hum);
+ if(want("harmon")||want("string")||!typed){const har=mkTrack("strings");har.name="Mind Harmony";
+  mmHarmony(an.notes,an).forEach(n=>put(har,n.step,[n.midi]));har.vol=.55;added.push(har)}
+ if(want("chord")||want("piano")||want("organ")||!typed){
+  const ch=mkTrack(typed.includes("organ")?"organ":"piano");ch.name="Mind Chords";
+  for(let bar=0;bar<an.bars;bar++){const chord=prog[bar%4].map(n=>60+an.root+n);
+   put(ch,bar*16,chord);put(ch,bar*16+8,chord)}ch.vol=.7;added.push(ch)}
+ if(want("bass")||!typed){const bs=mkTrack("bass");bs.name="Mind Bass";
+  for(let bar=0;bar<an.bars;bar++){const r=36+an.root+prog[bar%4][0];
+   [0,4,8,12].forEach((s,i)=>put(bs,bar*16+s,[r+(i===3?7:0)]))}added.push(bs)}
+ if(want("drum")||want("beat")||!typed){const dr=mkTrack("drums");dr.name="Mind Drums";
+  const gp=GROOVE.pop||GROOVE.rock;
+  for(let bar=0;bar<an.bars;bar++)for(let s=0;s<16;s++){const step=bar*16+s;
+   ["Kick","Snare","Hat"].forEach(d=>{if(gp[d][s]>.55)hit(dr,step,d)});
+   if(s===0&&bar%4===0)hit(dr,step,"Crash")}added.push(dr)}
+ state.tracks.push(...added);state.sel=state.tracks.length-added.length;save();
+ document.querySelector(".sheet")?.remove();screen="tracks";render();
+ toast("🧠 Mind MIDI built in "+an.keyName+" at "+an.bpm+" BPM - "+added.length+" tracks added around your hum. Nothing overwritten. Undo brings it back.");
+ if(!playing)play()}
+function mmDemoHum(){const mel=[69,72,74,76,74,72,69,67,69,72,74,79,76,74,72,69];
+ const spb=60/100;MM.events=mel.map((m,i)=>({t:i*spb,midi:m,dur:spb*0.9}));
+ MM.analysis=mmAnalyze(MM.events);return MM.analysis}
+function showMindMidi(){ensureCtx();sheet("🧠 Mind MIDI",card=>{
+ const p=el("p",null,"Hum or sing your melody - Mind MIDI hears the notes, finds the key and tempo, and the song builder grows chords, bass, drums and harmony around YOUR hum. Your hum track stays editable. Nothing in your song gets overwritten.");
+ p.style.cssText="color:#d8d8de;line-height:1.55;margin:0 0 10px";card.appendChild(p);
+ const big=el("div",null,"—");big.style.cssText="font-size:64px;font-weight:900;text-align:center;color:#ffd60a;min-height:76px";
+ card.appendChild(big);
+ const status=el("div",null,MM.events.length?MM.events.length+" hum notes ready.":"Tap Start, then hum.");
+ status.style.cssText="text-align:center;color:#aaa;margin-bottom:10px";card.appendChild(status);
+ const cv=el("canvas");cv.width=640;cv.height=90;cv.style.cssText="width:100%;height:90px;background:#101016;border-radius:12px";
+ card.appendChild(cv);
+ const draw=()=>{const g=cv.getContext("2d");g.clearRect(0,0,640,90);g.strokeStyle="#333";
+  for(let i=0;i<5;i++){g.beginPath();g.moveTo(0,15+i*15);g.lineTo(640,15+i*15);g.stroke()}
+  const ev=MM.events.slice(-32);g.fillStyle="#30d158";
+  ev.forEach((e,i)=>{const x=20+i*19,y=82-((e.midi-55)/30)*70;
+   g.beginPath();g.arc(x,Math.max(8,Math.min(84,y)),6,0,7);g.fill()})};draw();
+ const refresh=()=>{MM.analysis=MM.events.length>=3?mmAnalyze(MM.events):null;
+  status.textContent=MM.analysis?("Heard "+MM.events.length+" notes · Key "+MM.analysis.keyName+" · "+MM.analysis.bpm+" BPM · "+MM.analysis.bars+" bars")
+   :(MM.events.length?MM.events.length+" notes - hum a few more.":"Tap Start, then hum.");
+  build.disabled=!MM.analysis;build.style.opacity=MM.analysis?1:.45;draw()};
+ const row=el("div");row.style.cssText="display:flex;gap:8px";card.appendChild(row);
+ const startB=el("button","bigBtn primary","🎤 Start Humming");startB.style.flex="1";
+ const demoB=el("button","bigBtn","▶ Demo Hum");demoB.style.flex="1";
+ row.append(startB,demoB);
+ const stopRec=()=>{MM.recording=false;cancelAnimationFrame(MM.raf);
+  if(MM.stream){MM.stream.getTracks().forEach(t=>t.stop());MM.stream=null}
+  if(MM.cur!=null){MM.events.push({t:MM.curStart,midi:MM.cur,dur:Math.max(.15,performance.now()/1000-MM.curStart)});MM.cur=null}
+  startB.textContent="🎤 Start Humming";big.textContent="—";refresh()};
+ startB.onclick=async()=>{if(MM.recording){stopRec();return}
+  try{MM.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+   const src=actx.createMediaStreamSource(MM.stream);MM.analyser=actx.createAnalyser();
+   MM.analyser.fftSize=4096;src.connect(MM.analyser);
+   MM.events=[];MM.hist=[];MM.cur=null;MM.recording=true;MM.t0=performance.now()/1000;
+   startB.textContent="⏹ Stop";status.textContent="Listening… hum your melody.";
+   const buf=new Float32Array(MM.analyser.fftSize);
+   const loop=()=>{if(!MM.recording)return;MM.analyser.getFloatTimeDomainData(buf);
+    const m=mmPitch(buf,actx.sampleRate);const now=performance.now()/1000-MM.t0;
+    if(m!=null){MM.hist.push(Math.round(m));if(MM.hist.length>5)MM.hist.shift();
+     const med=mmMedian(MM.hist);
+     if(Math.abs(m-med)<1.2){big.textContent=noteName(med);
+      if(MM.cur==null){MM.cur=med;MM.curStart=now;
+       if(MM.monitor)playSampled(realPreset(MM.lead),med,actx.currentTime,.7,master)}
+      else if(med!==MM.cur&&now-MM.curStart>0.14){
+       MM.events.push({t:MM.curStart,midi:MM.cur,dur:now-MM.curStart});
+       MM.cur=med;MM.curStart=now;draw();
+       if(MM.monitor)playSampled(realPreset(MM.lead),med,actx.currentTime,.7,master)}}}
+    else if(MM.cur!=null&&now-MM.curStart>0.18){
+     MM.events.push({t:MM.curStart,midi:MM.cur,dur:now-MM.curStart});MM.cur=null;big.textContent="—";draw()}
+    MM.raf=requestAnimationFrame(loop)};loop();
+  }catch(e){toast("Microphone blocked - allow mic for this site in Safari settings, then tap Start again.")}};
+ demoB.onclick=()=>{if(MM.recording)stopRec();mmDemoHum();big.textContent="♪";refresh();
+  toast("Demo hum loaded - tap Build Full Song to hear Mind MIDI + song builder.")};
+ const opts=el("div");opts.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";card.appendChild(opts);
+ const mkToggle=(label,get,set)=>{const b=el("button","bigBtn",label+(get()?" ✓":""));
+  b.style.cssText="flex:1;margin-top:0;padding:11px";b.onclick=()=>{set(!get());b.textContent=label+(get()?" ✓":"");refresh()};opts.appendChild(b);return b};
+ mkToggle("Scale Snap",()=>MM.snap,v=>MM.snap=v);
+ mkToggle("Hear Notes (headphones)",()=>MM.monitor,v=>MM.monitor=v);
+ const tapB=el("button","bigBtn","👆 Tap Tempo");tapB.style.cssText="flex:1;margin-top:0;padding:11px";
+ tapB.onclick=()=>{const now=performance.now();MM.taps=MM.taps.filter(t=>now-t<2500);MM.taps.push(now);
+  if(MM.taps.length>=3){const iv=[];for(let i=1;i<MM.taps.length;i++)iv.push(MM.taps[i]-MM.taps[i-1]);
+   state.bpm=Math.max(50,Math.min(200,Math.round(60000/mmMedian(iv))));save();
+   tapB.textContent="👆 "+state.bpm+" BPM";toast("Tempo set to "+state.bpm+" BPM.")}};
+ opts.appendChild(tapB);
+ const leadRow=el("div");leadRow.style.cssText="display:flex;gap:8px;margin-top:10px";card.appendChild(leadRow);
+ [["sax","🎷 Sax"],["piano","🎹 Piano"],["amp","🎸 Guitar"],["strings","🎻 Strings"]].forEach(([id,label])=>{
+  const b=el("button","bigBtn",label+(MM.lead===id?" ✓":""));b.style.cssText="flex:1;margin-top:0;padding:11px";
+  b.onclick=()=>{MM.lead=id;document.querySelector(".sheet")?.remove();showMindMidi()};leadRow.appendChild(b)});
+ const inp=el("input");inp.placeholder="Instruments (optional) - e.g. sax drums bass";
+ inp.value=MM.typed||"";inp.oninput=()=>MM.typed=inp.value;
+ inp.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #444;background:#1c1c22;color:#fff;font-size:16px;margin-top:10px;box-sizing:border-box";
+ card.appendChild(inp);
+ const build=el("button","bigBtn primary","🧠✨ Build Full Song Around My Hum");
+ build.onclick=()=>{if(MM.recording)stopRec();mmBuildSong()};card.appendChild(build);
+ const eeg=el("div",null,"<b>EEG / Brain MIDI (2015 mapping) - needs a sensor.</b><br>Basic headphones are speakers only; they cannot read brainwaves. With a Muse or OpenBCI headband this same input layer takes your 2015 map: "+
+  Object.values(BRAIN_MIDI_MAP).map(b=>b.label+" ("+b.hz+" Hz)").join(" · ")+". Not demonstrated until sensor hardware is connected.");
+ eeg.style.cssText="margin-top:12px;padding:12px;border:1px solid #444;border-radius:12px;color:#bbb;line-height:1.55;font-size:14px";
+ card.appendChild(eeg);refresh()})}
+
 if(location.hash.startsWith("#marked="))marked=new Set(location.hash.slice(8).split(",").map(Number).filter(n=>n>0));
 if(!load()){state.tracks=[mkTrack("drums"),mkTrack("piano"),mkTrack("bass")];save()}
 if(state.sel>=state.tracks.length)state.sel=0;
